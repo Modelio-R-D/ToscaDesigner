@@ -1,0 +1,91 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+metadata:
+    targetNamespace: "example.eu.myrtus.servicetemplates"
+    name: "MyrtusFace_Application"
+imports:
+  - file: Myrtus-Workstation.tosca
+    namespace_uri: example.eu.myrtus.nodetypes
+    namespace_prefix: MYRTUS-
+  - file: MyrtusFaceDetectionService.tosca
+    namespace_uri: example.eu.myrtus.nodetypes
+    namespace_prefix: MYRTUS-
+  - file: MyrtusProxy.tosca
+    namespace_uri: example.eu.myrtus.nodetypes
+    namespace_prefix: MYRTUS-
+  - file: MyrtusCameraFeed.tosca
+    namespace_uri: example.eu.myrtus.nodetypes
+    namespace_prefix: MYRTUS-
+
+topology_template:
+  node_templates:
+    Myrtus_Workstation_1:
+      type: example.eu.myrtus.nodetypes.Myrtus-Workstation
+      metadata:
+        displayName: "Myrtus-Workstation"
+    MyrtusFaceDetectionService_0:
+      type: example.eu.myrtus.nodetypes.MyrtusFaceDetectionService
+      metadata:
+        displayName: "FaceDetection"
+      properties:
+        dockerImage: "thebigpotatoe/face-recognition-docker"
+      requirements:
+        - host:
+           node: Myrtus_Workstation_1
+           relationship: con_HostedOn_0
+           capability: host
+    Myrtus_Proxy_0:
+      type: example.eu.myrtus.nodetypes.MyrtusProxy
+      metadata:
+        displayName: "Proxy"
+      properties:
+        dockerImage: "nginx:alpine"
+        port: "443"
+      requirements:
+        - egress1:
+           node: MyrtusCameraFeed_0
+           relationship: con_ConnectsTo_0
+           capability: CameraFeed.WebService
+        - egress2:
+           node: MyrtusFaceDetectionService_0
+           relationship: con_ConnectsTo_1
+           capability: FaceDetectionService
+        - host:
+           node: Myrtus_Workstation_1
+           relationship: con_HostedOn_2
+           capability: host
+      artifacts:
+        fullchain.pem:
+          type: 
+          deploy_path: /certs/fullchain.pem
+          file: /home/hesi/cert/fullchain.pem
+        key:
+          type: 
+          deploy_path: /certs/privkey.pem
+          file: /home/hesi/cert/privkey.pem
+        nginx.conf:
+          type: 
+          deploy_path: /etc/nginx/conf.d/default.conf
+          file: /servicetemplates/example.eu.myrtus.servicetemplates/MyrtusFace_Application_w1-wip2/files/MyrtusProxy_w1-wip1_0/nginx.conf/nginx.conf
+    MyrtusCameraFeed_0:
+      type: example.eu.myrtus.nodetypes.MyrtusCameraFeed
+      metadata:
+        displayName: "CameraFeed"
+      properties:
+        dockerImage: "ci.hesi.energy:5000/myrtus/examples/myrtusface/camera_feed:web"
+      requirements:
+        - host:
+           node: Myrtus_Workstation_1
+           relationship: con_HostedOn_1
+           capability: host
+  relationship_templates:
+    con_HostedOn_0:
+      type: hostedOn
+    con_HostedOn_2:
+      type: hostedOn
+    con_HostedOn_1:
+      type: hostedOn
+    con_ConnectsTo_1:
+      type: connectsTo
+    con_ConnectsTo_0:
+      type: connectsTo
