@@ -52,6 +52,12 @@ This module typically provides a graphical user interface (GUI) or integrated de
             <version>4.3.1</version>
             <type>jar</type>
         </dependency>
+        <!-- checks that generated files are valid YAML (duplicate keys included) -->
+        <dependency>
+            <groupId>org.yaml</groupId>
+            <artifactId>snakeyaml</artifactId>
+            <version>2.2</version>
+        </dependency>
 
   </dependencies>
 

@@ -4,6 +4,7 @@
         <PathEntry path="lib/${project.artifactId}-${project.version}.jar"/>
         <PathEntry path="lib/handlebars-4.3.1.jar"/>
         <PathEntry path="lib/slf4j-api-1.7.32.jar"/>
+        <PathEntry path="lib/snakeyaml-2.2.jar"/>
     </ClassPath>
     <Profiles>
         <Profile uid="72c19ac1-0189-4db1-a982-dbaa92e1cfd5" id="Automatic">

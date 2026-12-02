@@ -10,6 +10,7 @@ import org.modelio.api.module.context.log.ILogService;
 import org.modelio.vcore.smkernel.mapi.MObject;
 
 import fr.softeam.toscadesigner.export.util.ExportErrorHandler;
+import fr.softeam.toscadesigner.export.util.YamlChecker;
 
 @objid ("25521c06-6c79-4148-89ee-f4e056e7d0da")
 public class ToscaFileGenerator extends AbstractToscaFileGenerator {
@@ -41,8 +42,19 @@ public class ToscaFileGenerator extends AbstractToscaFileGenerator {
             try (FileWriter fileWriter = new FileWriter(filePath)) {
                 String content = renderTemplate(handlebars, object);
                 fileWriter.write(content);
-                MessageDialog.openInformation(Display.getCurrent().getActiveShell(), "Success",
-                        getFileType() + " saved successfully");
+                String problem = YamlChecker.check(new java.io.File(filePath).getName(), content);
+                if (problem == null) {
+                    MessageDialog.openInformation(Display.getCurrent().getActiveShell(), "Success",
+                            getFileType() + " saved successfully");
+                } else {
+                    logWarning(getFileType() + " " + filePath + ": " + problem);
+                    MessageDialog.openWarning(Display.getCurrent().getActiveShell(),
+                            getFileType() + " saved with problems",
+                            "The file was saved, but it is not valid YAML: an orchestrator may reject it or "
+                                    + "silently drop elements.\n\n- " + problem + "\n\nA duplicate key usually "
+                                    + "means two elements with the same name in one topology: rename one and "
+                                    + "export again.");
+                }
             } catch (IOException ex) {
                 ExportErrorHandler.handleIoException(getLogger(), ex, getFileType(), filePath, object, this.getClass());
                 throw ex;

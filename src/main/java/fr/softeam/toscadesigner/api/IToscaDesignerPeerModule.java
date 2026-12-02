@@ -1,6 +1,7 @@
 package fr.softeam.toscadesigner.api;
 
 import java.io.IOException;
+import java.util.List;
 
 import com.modeliosoft.modelio.javadesigner.annotations.objid;
 import org.modelio.api.module.IPeerModule;
@@ -20,9 +21,13 @@ public interface IToscaDesignerPeerModule extends IPeerModule {
      * 1.3 by default). The model is only read.
      * @param toscaModel the package the command runs on: stereotyped {@code <<ToscaModel>>} or {@code <<TServiceTemplate>>}
      * @param filePath the .csar file to write; missing parent folders are created, an existing file is replaced
+     * @return the problems found in the generated files, one line each, e.g.
+     *         {@code "TrafficApplication.tosca, line 162: found duplicate key con_AttachesTo_2"}; empty if every
+     *         definitions file is valid YAML without duplicate keys. The file is written either way: callers
+     *         decide whether a problem is fatal (the menu command shows them in a warning).
      * @throws IllegalArgumentException if {@code toscaModel} is not such a package
      * @throws IOException if the file cannot be written; a partly written file is deleted
      */
-    void exportCsar(MObject toscaModel, String filePath) throws IOException;
+    List<String> exportCsar(MObject toscaModel, String filePath) throws IOException;
 }
 

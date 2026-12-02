@@ -30,6 +30,12 @@ The comparison ignores the order of mapping keys: TOSCA Designer writes some map
 New baseline: render into `work/` with the reference build, check the files, copy them into `baselines/<name>/`,
 and add a row to `baselines/README.md`.
 
+## Problems reported by the export
+
+`test_export_checks.py` checks that the export reports generated files that are not valid YAML: inside a
+transaction that is always rolled back, it gives two node templates the same name, exports through
+`exportCsar`, and expects the CSAR to be written and the duplicate key to be reported with its file and line.
+
 ## CSAR export through the UI (Windows)
 
 `test_ui_export_csar.py` exports every modifiable `<<ToscaModel>>` package of the open project as a user would:
@@ -42,6 +48,8 @@ The clicks go through SWTBot (ModelioAutoTest's `swtbot_context_menu`). ModelioA
 the native Save dialog from outside Modelio. The test checks:
 - Modelio had the package selected when the menu opened;
 - the dialogs were answered and none is left open;
+- the module shows the "CSAR file generated with problems" warning instead of "Success" exactly when the peer
+  API reports problems;
 - the CSAR is written, has `TOSCA-Metadata/TOSCA.meta`, and its definitions are valid YAML (duplicate keys count
   as errors);
 - it is identical, entry by entry, to what the peer API writes for the same package (`exportCsar`, 0.6.00+,

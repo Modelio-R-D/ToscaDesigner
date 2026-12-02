@@ -4,8 +4,9 @@ native Save dialog, press Save, then OK in the "Success" message. Real clicks th
 swtbot_context_menu snippet); the native dialog is answered from outside (modelio_autotest.native_dialogs).
 
 Oracles: Modelio had the package selected when the menu opened; the file is written; no dialog is left open; the
-CSAR has the TOSCA metadata and valid YAML definitions; it is identical, entry by entry, to the CSAR the peer API
-writes for the same package (exportCsar, 0.6.00+); the project is not modified.
+CSAR has the TOSCA metadata and valid YAML definitions; the module warns (instead of "Success") exactly when the
+peer API reports problems; the CSAR is identical, entry by entry, to the one the peer API writes for the same
+package (exportCsar, 0.6.00+); the project is not modified.
 
     MAT_CONFIG=<ModelioAutoTest config with [ui] swtbot_lib> MAT_PORT=9222 MAT_PROJECT="MYRTUS Face Application" \
         pytest src/test/modelio/test_ui_export_csar.py -v
@@ -23,6 +24,8 @@ from modelio_autotest import native_dialogs
 HERE = Path(__file__).resolve().parent
 API_SNIPPET = str(HERE / "jython" / "tosca_export_api.py")
 EXPORT_LABELS = ("Export", "Exporter")      # English, French (src/main/conf/module*.properties)
+SUCCESS_TITLE = "Success"
+PROBLEMS_TITLE = "CSAR file generated with problems"     # CsarFileGenerator.PROBLEMS_TITLE
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32" or not native_dialogs.supported(),
                                 reason="the native Save dialog is answered on Windows only")
@@ -56,11 +59,12 @@ def exports(ss, cfg, modelio, swtbot_lib, work_dir):
     runs = []
     for pkg in api["packages"]:
         target = out / f"{pkg['stem']}-ui.csar"
-        with native_dialogs.SaveDialogAnswerer(pid, target, then_close_title="Success", then_button="OK",
-                                               timeout=120) as answerer:
+        with native_dialogs.SaveDialogAnswerer(pid, target, then_close_title=[SUCCESS_TITLE, PROBLEMS_TITLE],
+                                               then_button="OK", timeout=120) as answerer:
             ui = ss.call("swtbot_context_menu", timeout=300, swtbot_lib=swtbot_lib, path=pkg["path"],
                          menu=["TOSCA Designer", labels[0]], out_file=str(target), wait=60, settle=1)
         runs.append({"package": pkg, "ui": ui, "file": target, "dialog": answerer.outcome,
+                     "closed_title": answerer.closed_title,
                      "dialog_code": answerer.code, "dialog_trace": answerer.trace})
     dirty_after = ss.call("result(bool(project_service().isDirty()))\n")
     return {"api": api, "runs": runs, "out": out, "dirty_before": dirty_before, "dirty_after": dirty_after}
@@ -82,6 +86,19 @@ def test_dialogs_answered(exports):
     bad += [f"{_label(r)}: still open after the export: {r['ui']['new_windows']}" for r in exports["runs"]
             if r["ui"]["new_windows"]]
     assert not bad, "Save / Success dialogs:\n" + "\n".join(bad)
+
+
+def test_warning_matches_problems(exports):
+    """The menu command shows the problems warning exactly when exportCsar reports problems (YAML check)."""
+    if all(r["package"]["problems"] is None for r in exports["runs"]):
+        pytest.skip(f"ToscaDesigner {exports['api']['module_version']} does not report problems")
+    wrong = []
+    for r in exports["runs"]:
+        expected = PROBLEMS_TITLE if r["package"]["problems"] else SUCCESS_TITLE
+        if r["closed_title"] != expected:
+            wrong.append(f"{_label(r)}: '{r['closed_title']}' shown, '{expected}' expected "
+                         f"(API problems: {r['package']['problems']})")
+    assert not wrong, "\n".join(wrong)
 
 
 def test_csar_written(exports):

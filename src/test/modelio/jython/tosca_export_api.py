@@ -3,7 +3,8 @@
 # The UI export test compares the CSAR the menu command writes with these.
 # Runs through ModelioAutoTest's ScriptServer client (its prelude gives PARAMS, result, session, project_service).
 # PARAMS: out_dir (folder Modelio can write; created if missing); export (optional, default true).
-# Result: {"packages": [{"id", "name", "path", "file", "size", "error"}], "project", "dirty", "module_version",
+# Result: {"packages": [{"id", "name", "path", "file", "size", "error", "problems"}], "project", "dirty",
+#          "module_version",
 #          "has_export_api"}
 import os, re
 from java.lang import Throwable
@@ -43,12 +44,13 @@ for pkg in session().findByClass(Package):
     path = browser_path(pkg)
     stem = re.sub(r"[^A-Za-z0-9._-]+", "_", "-".join(path[-2:]))
     entry = {"id": pkg.getUuid(), "name": pkg.getName(), "path": path, "stem": stem, "file": None, "size": None,
-             "error": None}
+             "error": None, "problems": None}
     if export and has_api:
         f = os.path.join(out_dir, stem + "-api.csar")
         try:
-            peer.exportCsar(pkg, f)
+            problems = peer.exportCsar(pkg, f)      # a list since the YAML check; None before
             entry["file"], entry["size"] = f, os.path.getsize(f)
+            entry["problems"] = [str(p) for p in problems] if problems is not None else None
         except (Exception, Throwable), ex:
             entry["error"] = str(ex)
     packages.append(entry)

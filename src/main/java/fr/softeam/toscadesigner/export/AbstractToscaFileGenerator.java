@@ -83,6 +83,12 @@ public abstract class AbstractToscaFileGenerator {
         }
     }
 
+    protected void logWarning(String message) {
+        if (this.logger != null) {
+            this.logger.warning(message);
+        }
+    }
+
     @objid("e1bdb1e7-0783-441d-96e1-fdaa0f8e8514")
     protected abstract String getFileType();
 

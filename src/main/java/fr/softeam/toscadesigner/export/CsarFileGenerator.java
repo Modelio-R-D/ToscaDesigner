@@ -2,6 +2,8 @@ package fr.softeam.toscadesigner.export;
 
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import com.github.jknack.handlebars.HandlebarsException;
@@ -14,6 +16,7 @@ import org.modelio.vcore.smkernel.mapi.MObject;
 
 import fr.softeam.toscadesigner.export.util.ExportErrorHandler;
 import fr.softeam.toscadesigner.export.util.NodeTypeResolver;
+import fr.softeam.toscadesigner.export.util.YamlChecker;
 import fr.softeam.toscadesigner.export.checker.NodeTypeChecker;
 import fr.softeam.toscadesigner.export.checker.TopologyTemplateChecker;
 
@@ -40,9 +43,14 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
             String filePath = saveToFile(CSAR_FILE_EXTENSIONS, "CSAR file");
 
             if (filePath != null) {
-                writeCsar(toscaModel, filePath);
-                MessageDialog.openInformation(Display.getCurrent().getActiveShell(), "Success",
-                        "CSAR file generated successfully");
+                List<String> problems = writeCsar(toscaModel, filePath);
+                if (problems.isEmpty()) {
+                    MessageDialog.openInformation(Display.getCurrent().getActiveShell(), "Success",
+                            "CSAR file generated successfully");
+                } else {
+                    MessageDialog.openWarning(Display.getCurrent().getActiveShell(), PROBLEMS_TITLE,
+                            problemsMessage(problems));
+                }
         } else {
         // user cancelled save dialog
         logInfo("CSAR generation cancelled by user (no file path selected)");
@@ -57,12 +65,21 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
            }
     }
 
+    /** Title of the warning shown instead of "Success" when generated files are not valid YAML. */
+    public static final String PROBLEMS_TITLE = "CSAR file generated with problems";
+
+    /** Problems found in the generated files of the CSAR being written (see {@link #writeCsar}). */
+    private final List<String> problems = new ArrayList<>();
+
     /**
      * Write the CSAR of {@code toscaModel} to {@code filePath}, without any dialog: the part of
      * {@link #generateContent} that scripts and the peer API use. Errors are not reported in a dialog but
      * thrown; a partly written file is deleted.
+     * @return the problems found in the generated files (each definitions file must be valid YAML, without
+     *         duplicate keys), one line each; empty if none. The file is written either way.
      */
-    public void writeCsar(MObject toscaModel, String filePath) throws IOException {
+    public List<String> writeCsar(MObject toscaModel, String filePath) throws IOException {
+        this.problems.clear();
         java.io.File file = new java.io.File(filePath);
         try (FileOutputStream fos = new FileOutputStream(file);
                 ZipOutputStream zos = new ZipOutputStream(fos)) {
@@ -80,6 +97,32 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
             throw e;
         }
         logInfo("CSAR file written: " + filePath);
+        for (String problem : this.problems) {
+            logWarning("CSAR " + filePath + ": " + problem);
+        }
+        return new ArrayList<>(this.problems);
+    }
+
+    /** The warning text for {@code problems}: what is wrong, and what to do. */
+    public static String problemsMessage(List<String> problems) {
+        StringBuilder message = new StringBuilder("The CSAR file was written, but an orchestrator may reject it "
+                + "or silently drop elements: these generated files are not valid YAML.\n\n");
+        for (String problem : problems) {
+            message.append("- ").append(problem).append("\n");
+        }
+        return message.append("\nA duplicate key usually means two elements with the same name in one "
+                + "topology (node templates, relationship templates, policies...): rename one and export again.")
+                .toString();
+    }
+
+    private void addChecked(ZipOutputStream zos, String fileName, String content) throws IOException {
+        String problem = YamlChecker.check(fileName, content);
+        if (problem != null) {
+            this.problems.add(problem);
+        }
+        zos.putNextEntry(new ZipEntry("_definitions/" + fileName));
+        zos.write(content.getBytes());
+        zos.closeEntry();
     }
 
     @objid ("c3e89048-1631-400c-8072-b5a40aa8d57c")
@@ -135,23 +178,14 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
         for (MObject element : modelPackage.getCompositionChildren()) {
             if (new NodeTypeChecker().isTypeOf(element) ||
                     new TopologyTemplateChecker().isTypeOf(element)) {
-                String toscaContent = renderTemplate(handlebars, element);
-                String fileName = element.getName() + ".tosca";
-
-                ZipEntry entry = new ZipEntry("_definitions/" + fileName);
-                zos.putNextEntry(entry);
-                zos.write(toscaContent.getBytes());
-                zos.closeEntry();
+                addChecked(zos, element.getName() + ".tosca", renderTemplate(handlebars, element));
             }
         }
 
         // Node types used by this model but defined elsewhere (e.g. in the MyrtusNodeTypes model
         // component): package them too, so that every import of the CSAR resolves.
         for (org.modelio.metamodel.uml.statik.Class external : NodeTypeResolver.externalDependencies(modelPackage)) {
-            ZipEntry entry = new ZipEntry("_definitions/" + external.getName() + ".tosca");
-            zos.putNextEntry(entry);
-            zos.write(renderTemplate(handlebars, external).getBytes());
-            zos.closeEntry();
+            addChecked(zos, external.getName() + ".tosca", renderTemplate(handlebars, external));
         }
     }
 
