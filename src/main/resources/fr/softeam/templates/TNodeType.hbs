@@ -8,9 +8,9 @@ node_types:
     derived_from: {{getProperty this "derivedFrom"}}
 {{/if}}
     metadata:
-      targetNamespace: "{{getProperty this "targetNamespace"}}"
-      abstract: "{{getProperty this "abstract"}}"
-      final: "{{getProperty this "final"}}"
+      targetNamespace: {{{formatYamlQuoted (getProperty this "targetNamespace")}}}
+      abstract: {{{formatYamlQuoted (getProperty this "abstract")}}}
+      final: {{{formatYamlQuoted (getProperty this "final")}}}
 {{#unless (noStereotypeApplications this "PropertyDefinitionType")}}
     properties:
     {{#each ../ownedAttribute}}{{#extension}}{{#eq name "PropertyDefinitionType"}}

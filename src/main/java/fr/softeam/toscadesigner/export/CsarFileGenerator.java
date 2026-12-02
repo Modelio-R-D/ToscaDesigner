@@ -40,36 +40,9 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
             String filePath = saveToFile(CSAR_FILE_EXTENSIONS, "CSAR file");
 
             if (filePath != null) {
-                try (FileOutputStream fos = new FileOutputStream(filePath);
-                        ZipOutputStream zos = new ZipOutputStream(fos)) {
-
-                    // Create _definitions directory
-                    zos.putNextEntry(new ZipEntry("_definitions/"));
-                    zos.closeEntry();
-
-                    // Create nodetypes directory
-                    zos.putNextEntry(new ZipEntry("nodetypes/"));
-                    zos.closeEntry();
-
-                    // Create servicetemplates directory
-                    zos.putNextEntry(new ZipEntry("servicetemplates/"));
-                    zos.closeEntry();
-
-                    // Create TOSCA-Metadata directory
-                    zos.putNextEntry(new ZipEntry("TOSCA-Metadata/"));
-                    zos.closeEntry();
-
-                    // Add TOSCA-Metadata content
-                    addToscaMetadata(zos, toscaModel);
-
-                    // Add content to other directories
-                    addDefinitions(zos, toscaModel);
-                    addNodeTypes(zos, toscaModel);
-                    addServiceTemplates(zos, toscaModel);
-
-                    MessageDialog.openInformation(Display.getCurrent().getActiveShell(), "Success",
-                            "CSAR file generated successfully");
-                }
+                writeCsar(toscaModel, filePath);
+                MessageDialog.openInformation(Display.getCurrent().getActiveShell(), "Success",
+                        "CSAR file generated successfully");
         } else {
         // user cancelled save dialog
         logInfo("CSAR generation cancelled by user (no file path selected)");
@@ -82,6 +55,31 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
            } catch (NullPointerException ex) {
            ExportErrorHandler.handleNullPointerException(getLogger(), ex, getFileType(), toscaModel, this.getClass());
            }
+    }
+
+    /**
+     * Write the CSAR of {@code toscaModel} to {@code filePath}, without any dialog: the part of
+     * {@link #generateContent} that scripts and the peer API use. Errors are not reported in a dialog but
+     * thrown; a partly written file is deleted.
+     */
+    public void writeCsar(MObject toscaModel, String filePath) throws IOException {
+        java.io.File file = new java.io.File(filePath);
+        try (FileOutputStream fos = new FileOutputStream(file);
+                ZipOutputStream zos = new ZipOutputStream(fos)) {
+            for (String directory : new String[] { "_definitions/", "nodetypes/", "servicetemplates/",
+                    "TOSCA-Metadata/" }) {
+                zos.putNextEntry(new ZipEntry(directory));
+                zos.closeEntry();
+            }
+            addToscaMetadata(zos, toscaModel);
+            addDefinitions(zos, toscaModel);
+            addNodeTypes(zos, toscaModel);
+            addServiceTemplates(zos, toscaModel);
+        } catch (IOException | RuntimeException e) {
+            file.delete();
+            throw e;
+        }
+        logInfo("CSAR file written: " + filePath);
     }
 
     @objid ("c3e89048-1631-400c-8072-b5a40aa8d57c")

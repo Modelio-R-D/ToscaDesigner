@@ -1,7 +1,10 @@
 package fr.softeam.toscadesigner.api;
 
+import java.io.IOException;
+
 import com.modeliosoft.modelio.javadesigner.annotations.objid;
 import org.modelio.api.module.IPeerModule;
+import org.modelio.vcore.smkernel.mapi.MObject;
 
 @objid ("0b3043c0-695b-42e5-a69a-8298dc63b89c")
 public interface IToscaDesignerPeerModule extends IPeerModule {
@@ -10,5 +13,16 @@ public interface IToscaDesignerPeerModule extends IPeerModule {
 
     @objid ("c4c43a05-9347-486a-856d-1adce593d9d7")
     public static final String TOSCA_STYLE = "ToscaStyle";
+
+    /**
+     * Export a TOSCA model as a CSAR file, like the "Generate CSAR" command but without any dialog, so that
+     * scripts (ScriptServer, CI) can call it. The TOSCA version is the project's (module parameter ToscaVersion,
+     * 1.3 by default). The model is only read.
+     * @param toscaModel the package the command runs on: stereotyped {@code <<ToscaModel>>} or {@code <<TServiceTemplate>>}
+     * @param filePath the .csar file to write; missing parent folders are created, an existing file is replaced
+     * @throws IllegalArgumentException if {@code toscaModel} is not such a package
+     * @throws IOException if the file cannot be written; a partly written file is deleted
+     */
+    void exportCsar(MObject toscaModel, String filePath) throws IOException;
 }
 

@@ -1,6 +1,6 @@
 {{#unless (noStereotypeApplications this "Metadata")}}metadata:{{/unless}}
 {{#ownedAttribute as |metadata|}}{{#extension as |extension|}}{{#eq extension.name "Metadata"}}
-    {{metadata.name}}: "{{metadata.value}}"
+    {{metadata.name}}: {{{formatYamlQuoted metadata.value}}}
 {{/eq}}{{/extension}}{{/ownedAttribute}}
 {{imports this}}
 service_template:

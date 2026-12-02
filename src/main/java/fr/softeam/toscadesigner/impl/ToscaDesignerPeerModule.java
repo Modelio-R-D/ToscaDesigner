@@ -1,12 +1,20 @@
 package fr.softeam.toscadesigner.impl;
 
+import java.io.File;
+import java.io.IOException;
+
 import com.modeliosoft.modelio.javadesigner.annotations.objid;
-import org.modelio.api.module.IPeerModule;
 import org.modelio.api.module.context.configuration.IModuleAPIConfiguration;
 import org.modelio.vbasic.version.Version;
+import org.modelio.vcore.smkernel.mapi.MObject;
+
+import fr.softeam.toscadesigner.api.IToscaDesignerPeerModule;
+import fr.softeam.toscadesigner.export.CsarFileGenerator;
+import fr.softeam.toscadesigner.export.checker.TServiceTemplateChecker;
+import fr.softeam.toscadesigner.export.checker.ToscaModelChecker;
 
 @objid ("483febc5-912f-4855-87ab-978908d6e762")
-public class ToscaDesignerPeerModule implements IPeerModule {
+public class ToscaDesignerPeerModule implements IToscaDesignerPeerModule {
     @objid ("523199a1-6406-4802-b3c1-4844597e8b3e")
     private IModuleAPIConfiguration peerConfiguration;
 
@@ -37,6 +45,23 @@ public class ToscaDesignerPeerModule implements IPeerModule {
     @objid ("8a27d4ef-ff55-42cd-9929-1c163e695ef9")
     public Version getVersion() {
         return this.module.getVersion();
+    }
+
+    @Override
+    public void exportCsar(MObject toscaModel, String filePath) throws IOException {
+        if (toscaModel == null || !(new ToscaModelChecker().isTypeOf(toscaModel)
+                || new TServiceTemplateChecker().isTypeOf(toscaModel))) {
+            throw new IllegalArgumentException("not a <<ToscaModel>> or <<TServiceTemplate>> package: "
+                    + CsarFileGenerator.describeObjectStatic(toscaModel));
+        }
+        if (filePath == null || filePath.isEmpty()) {
+            throw new IllegalArgumentException("no file path given");
+        }
+        File parent = new File(filePath).getAbsoluteFile().getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+            throw new IOException("cannot create folder " + parent);
+        }
+        new CsarFileGenerator(this.module.getModuleContext().getLogService()).writeCsar(toscaModel, filePath);
     }
 
     @objid ("5c2b8879-737f-432d-8551-83e6dfe2b29b")

@@ -6,12 +6,12 @@
 {{#unless (noStereotypeApplications this "Metadata")}}
   metadata:
 {{#each ../ownedAttribute}}{{#extension}}{{#eq name "Metadata"}}
-    {{../name}}: "{{../value}}"
+    {{../name}}: {{{formatYamlQuoted ../value}}}
 {{/eq}}{{/extension}}{{/each}}{{/unless}}
 {{#unless (noStereotypeApplications this "TPropertyDef")}}
   properties:
 {{#each ../ownedAttribute}}{{#extension}}{{#eq name "TPropertyDef"}}
-    {{../name}}: "{{../value}}"
+    {{../name}}: {{{formatYamlQuoted ../value}}}
 {{/eq}}{{/extension}}{{/each}}{{/unless}}
   targets: [{{ getProperty this "policyTargets" }}]
 {{#unless (noStereotypeApplications this "Trigger")}}

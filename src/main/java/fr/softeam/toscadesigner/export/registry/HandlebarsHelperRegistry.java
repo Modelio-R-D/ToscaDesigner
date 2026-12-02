@@ -150,6 +150,9 @@ public final class HandlebarsHelperRegistry {
     private void registerYamlHelpers(Handlebars handlebars) {
         handlebars.registerHelper("formatYamlValue",
                 (Object value, Options options) -> YamlFormatter.formatScalar(value));
+        // {{{formatYamlQuoted value}}} -> always a double-quoted YAML string, never HTML-escaped
+        handlebars.registerHelper("formatYamlQuoted",
+                (Object value, Options options) -> YamlFormatter.formatQuoted(value));
         // {{{occurrences lower upper "defaultUpper"}}} -> [ lower, upper ] with TOSCA defaults
         handlebars.registerHelper("occurrences",
                 (Object lower, Options options) -> YamlFormatter.formatOccurrences(lower,

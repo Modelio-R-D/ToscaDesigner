@@ -5,6 +5,6 @@
    {{#unless (noStereotypeApplications this "TPropertyDef")}}
      properties:
      {{#each ../ownedAttribute}}{{#extension}}{{#eq name "TPropertyDef"}}
-     {{../name}}: "{{../value}}"
+     {{../name}}: {{{formatYamlQuoted ../value}}}
      {{/eq}}{{/extension}}{{/each}}
    {{/unless}}

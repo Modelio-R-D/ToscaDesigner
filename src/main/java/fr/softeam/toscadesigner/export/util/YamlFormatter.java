@@ -11,6 +11,22 @@ final public class YamlFormatter {
     }
 
     /**
+     * Format a value as a double-quoted YAML string, whatever it contains: "7777" stays the string "7777".
+     * Escapes backslashes, double quotes and line breaks the YAML way; nothing is HTML-escaped, so
+     * {@code KEY=<value>} is written as is. Null becomes {@code ""}. Use it with triple braces:
+     * {@code {{{formatYamlQuoted value}}}}.
+     */
+    public static String formatQuoted(Object value) {
+        String asString = value == null ? "" : value.toString();
+        if (asString == null) {
+            asString = "";
+        }
+        String escaped = asString.replace("\\", "\\\\").replace("\"", "\\\"").replace("\r", "\\r")
+                .replace("\n", "\\n").replace("\t", "\\t");
+        return "\"" + escaped + "\"";
+    }
+
+    /**
      * Format a value as a YAML scalar, applying proper quoting and escaping.
      * Leaves booleans, numbers, and null unquoted; quotes strings with escaped inner quotes.
      */
