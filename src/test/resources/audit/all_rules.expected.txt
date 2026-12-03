@@ -1,0 +1,25 @@
+# Findings of tosca_audit.py (TOSCA-continuum-governance, 3 Dec 2026) on all_rules.yaml, sorted. Covers the 21 rules.
+CRITICAL ARCH-001 a_srv: ARMv7 32-bit — no 64-bit Docker support
+CRITICAL ARCH-002 a_srv: ARMv7 node in K3s cluster — scheduling risk
+CRITICAL COMPAT-001 a_srv: ARM32 node declared as K3s server — unsupported
+CRITICAL MEM-001 a_ag1: RAM critically low (0.5 GiB) — high OOM risk
+CRITICAL ORCH-003 B: K3s cluster with no server node
+INFO ACCEL-002 Continuum: 1 unique FPGA fabric(s) with no redundancy
+INFO ARCH-004 c_x86: x86_64 node in bare-metal cluster — no orchestration
+INFO CPU-002 a_srv: CPU frequency below 1 GHz (0.8 GHz)
+INFO ORCH-001 D: No orchestrator defined for cluster
+INFO ORCH-002 Continuum: Liqo enabled on 1/5 clusters only
+INFO REDUND-001 Continuum: Only one armv7l node in continuum — no arch-level redundancy
+INFO REDUND-001 Continuum: Only one riscv64 node in continuum — no arch-level redundancy
+INFO SCALE-001 scale_p: Scaling policy 'scale_p': default already at maximum (3)
+WARNING ACCEL-001 Continuum: Single NPU node (a_ag2) — SPOF for inference workloads
+WARNING ACCEL-003 a_ag1: Accelerator node with low RAM (0.5 GiB) — underutilisation risk
+WARNING ACCEL-003 a_ag2: Accelerator node with low RAM (1.5 GiB) — underutilisation risk
+WARNING ARCH-003 A: Mixed 32/64-bit architectures in K3s cluster
+WARNING CPU-001 a_srv: Single-core node (1 core) — limited parallelism
+WARNING MEM-002 a_ag2: RAM marginal for K3s agent (1.5 GiB)
+WARNING MEM-003 A: Severe RAM imbalance — server is 512× larger than smallest agent
+WARNING ORCH-004 E: K3s cluster with no agent nodes
+WARNING REDUND-002 C: Single compute node in cluster — no redundancy
+WARNING REDUND-002 D: Single compute node in cluster — no redundancy
+WARNING SCALE-002 replicas: Input 'replicas' has zero-range constraint [2, 2]

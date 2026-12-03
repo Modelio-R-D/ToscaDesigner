@@ -36,6 +36,13 @@ and add a row to `baselines/README.md`.
 transaction that is always rolled back, it gives two node templates the same name, exports through
 `exportCsar`, and expects the CSAR to be written and the duplicate key to be reported with its file and line.
 
+## Topology audit
+
+`test_topology_audit.py` checks the **Audit topology** feature. Two tests need no Modelio, only `mvn package`
+and `java`: they run the audit classes on `src/test/resources/audit/` and compare the findings of
+`all_rules.yaml` (a topology that triggers all 21 rules) with those of the original Python script
+(`all_rules.expected.txt`). The others call `auditTopology` on the open project's TOSCA models and check that
+each report is written and the project is left unmodified.
 ## CSAR export through the UI (Windows)
 
 `test_ui_export_csar.py` exports every modifiable `<<ToscaModel>>` package of the open project as a user would:

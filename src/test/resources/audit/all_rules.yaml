@@ -1,0 +1,22 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+metadata: {template_name: Synth, template_version: "0.1", template_author: test}
+topology_template:
+  inputs:
+    replicas: {type: integer, default: 3, constraints: [{in_range: [2, 2]}]}
+  policies:
+    - scale_p: {type: tosca.policies.Scaling, properties: {max_instances: 3, default_instances: {get_input: replicas}}}
+  node_templates:
+    k3s_a:   {type: x.nodes.Cluster, properties: {cluster_name: A, orchestrator: k3s, liqo_enabled: true}}
+    k3s_b:   {type: x.nodes.Cluster, properties: {cluster_name: B, orchestrator: K3s}}
+    bare_c:  {type: x.nodes.Cluster, properties: {cluster_name: C, orchestrator: bare-metal}}
+    none_d:  {type: x.nodes.Cluster, properties: {cluster_name: D}}
+    a_srv:   {type: x.nodes.Compute, properties: {node_role: server, ram_gib: 256, cpu_info: {architecture: armv7l, num_cores: 1, max_frequency_ghz: 0.8}}, requirements: [{member: {node: k3s_a}}]}
+    a_ag1:   {type: x.nodes.Compute, properties: {node_role: agent, ram_gib: 0.5, cpu_info: {architecture: x86_64, num_cores: 4}, accelerator: {type: fpga, fabric: Zynq-7020}}, requirements: [{member: k3s_a}]}
+    a_ag2:   {type: x.nodes.Compute, properties: {node_role: agent, ram_gib: 1.5, cpu_info: {architecture: aarch64}, accelerator: {type: NPU}}, requirements: [{member: k3s_a}]}
+    b_ag:    {type: x.nodes.Compute, properties: {node_role: agent, ram_gib: 8, cpu_info: {architecture: aarch64}, accelerator: {type: FPGA, fabric: Versal}}, requirements: [{member: k3s_b}]}
+    b_ag2:   {type: x.nodes.Compute, properties: {node_role: agent, ram_gib: 8, cpu_info: {architecture: aarch64}, accelerator: {type: FPGA, fabric: Versal}}, requirements: [{member: k3s_b}]}
+    c_x86:   {type: x.nodes.Compute, properties: {ram_gib: 64, cpu_info: {architecture: x86_64, num_cores: 32}}, requirements: [{member: bare_c}]}
+    d_one:   {type: x.nodes.Compute, properties: {ram_gib: 4, cpu_info: {architecture: riscv64}}, requirements: [{member: none_d}]}
+    k3s_e:   {type: x.nodes.Cluster, properties: {cluster_name: E, orchestrator: k3s}}
+    e_srv:   {type: x.nodes.Compute, properties: {node_role: server, ram_gib: 16, cpu_info: {architecture: x86_64}}, requirements: [{member: k3s_e}]}
+    e_srv2:  {type: x.nodes.Compute, properties: {node_role: server, ram_gib: 16, cpu_info: {architecture: x86_64}}, requirements: [{member: k3s_e}]}

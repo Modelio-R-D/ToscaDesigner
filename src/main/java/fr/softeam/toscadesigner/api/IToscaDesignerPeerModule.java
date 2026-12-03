@@ -29,5 +29,15 @@ public interface IToscaDesignerPeerModule extends IPeerModule {
      * @throws IOException if the file cannot be written; a partly written file is deleted
      */
     List<String> exportCsar(MObject toscaModel, String filePath) throws IOException;
+
+    /**
+     * Audit the topologies of a TOSCA model for architectural risks (CPU architectures, memory, accelerators,
+     * orchestration, redundancy, scaling), like the "Audit topology" command but without opening a browser.
+     * @param toscaModel a {@code <<ToscaModel>>} or {@code <<TServiceTemplate>>} package
+     * @param htmlPath the HTML report to write
+     * @return the findings, one line each, e.g. {@code "CRITICAL ARCH-001 rpi: ARMv7 32-bit — no 64-bit Docker support"}
+     * @throws IllegalArgumentException if {@code toscaModel} is not such a package
+     */
+    List<String> auditTopology(MObject toscaModel, String htmlPath) throws IOException;
 }
 

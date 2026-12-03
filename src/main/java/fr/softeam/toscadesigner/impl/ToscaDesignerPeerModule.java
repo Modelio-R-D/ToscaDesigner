@@ -2,6 +2,7 @@ package fr.softeam.toscadesigner.impl;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 import com.modeliosoft.modelio.javadesigner.annotations.objid;
@@ -10,6 +11,9 @@ import org.modelio.vbasic.version.Version;
 import org.modelio.vcore.smkernel.mapi.MObject;
 
 import fr.softeam.toscadesigner.api.IToscaDesignerPeerModule;
+import fr.softeam.toscadesigner.audit.CsarAudit;
+import fr.softeam.toscadesigner.audit.ToscaAudit;
+import fr.softeam.toscadesigner.audit.TopologyAuditor;
 import fr.softeam.toscadesigner.export.CsarFileGenerator;
 import fr.softeam.toscadesigner.export.checker.TServiceTemplateChecker;
 import fr.softeam.toscadesigner.export.checker.ToscaModelChecker;
@@ -63,6 +67,23 @@ public class ToscaDesignerPeerModule implements IToscaDesignerPeerModule {
             throw new IOException("cannot create folder " + parent);
         }
         return new CsarFileGenerator(this.module.getModuleContext().getLogService()).writeCsar(toscaModel, filePath);
+    }
+
+    @Override
+    public List<String> auditTopology(MObject toscaModel, String htmlPath) throws IOException {
+        if (toscaModel == null || !(new ToscaModelChecker().isTypeOf(toscaModel)
+                || new TServiceTemplateChecker().isTypeOf(toscaModel))) {
+            throw new IllegalArgumentException("not a <<ToscaModel>> or <<TServiceTemplate>> package: "
+                    + CsarFileGenerator.describeObjectStatic(toscaModel));
+        }
+        List<String> lines = new ArrayList<>();
+        for (CsarAudit.TopologyResult r : TopologyAuditor.audit(toscaModel, htmlPath,
+                this.module.getModuleContext().getLogService())) {
+            for (ToscaAudit.Finding f : r.findings) {
+                lines.add(f.toString());
+            }
+        }
+        return lines;
     }
 
     @objid ("5c2b8879-737f-432d-8551-83e6dfe2b29b")

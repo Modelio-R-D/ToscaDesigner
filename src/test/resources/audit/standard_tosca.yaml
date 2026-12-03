@@ -1,0 +1,17 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+node_types:
+  example.Workstation: {derived_from: eu.myrtus.MyrtusCompute}
+  eu.myrtus.MyrtusCompute: {derived_from: tosca.nodes.Compute}
+  eu.myrtus.MyrtusAccelerator: {derived_from: tosca.nodes.Abstract.Compute}
+topology_template:
+  node_templates:
+    rpi:
+      type: example.Workstation
+      capabilities:
+        host: {properties: {num_cpus: 1, mem_size: 512 MB, cpu_frequency: 700 MHz}}
+        os: {properties: {architecture: armv7}}
+    npu0:
+      type: eu.myrtus.MyrtusAccelerator
+      properties: {accelerator_type: NPU}
+      requirements: [{host: {node: rpi}}]
+    app: {type: eu.myrtus.MyrtusSWComponent, requirements: [{host: rpi}]}

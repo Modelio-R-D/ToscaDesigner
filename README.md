@@ -9,6 +9,7 @@ TOSCA Designer is developed by the **Softeam R&D Department**, as part of the [M
 - Supports **TOSCA Standard v1.3**
 - Graphical modeling of topology templates, node types, relationship types, policies, and requirements
 - Export to `.tosca` and experimental `.csar` files
+- Architectural audit of topologies (**Audit topology** command, HTML report)
 
 ## Requirements
 

@@ -1105,6 +1105,11 @@
                     <HParameter name="name" value=""/>
                 </Handler>
             </Command>
+            <Command id="Audit_Topology" label="%command.Audit_Topology.label" tooltip="%command.Audit_Topology.tooltip" image="" modify-model="false">
+                <Scope metaclass="Standard.Package" stereotype="ToscaDesigner#ToscaModel"/>
+                <Scope metaclass="Standard.Package" stereotype="ToscaDesigner#TServiceTemplate"/>
+                <Handler class="fr.softeam.toscadesigner.handlers.commands.AuditTopologyCommand"/>
+            </Command>
             <Command id="Export_Lakeside_Labs_DSE" label="%command.Export_Lakeside_Labs_DSE.label" tooltip="%command.Export_Lakeside_Labs_DSE.tooltip" image="res/icon/gui/export.png" modify-model="false">
                 <Scope metaclass="Standard.Class" stereotype="ToscaDesigner#TTopologyTemplate"/>
                 <Handler class="fr.softeam.toscadesigner.handlers.commands.ExportLakesideLabsDseCommand"/>
@@ -1383,6 +1388,7 @@
         </Tools>
         <ContextualMenu>
             <CommandRef refid="Export" group="" group-image=""/>
+            <CommandRef refid="Audit_Topology" group="" group-image=""/>
             <CommandRef refid="Export_Lakeside_Labs_DSE" group="" group-image=""/>
             <CommandRef refid="Tosca_Model_Diagram" group="" group-image=""/>
             <CommandRef refid="Service_Template_Diagram" group="%group.Service_Template.label" group-image=""/>
