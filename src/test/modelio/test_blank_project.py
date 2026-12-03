@@ -1,0 +1,350 @@
+"""A new user's first TOSCA Designer project, from nothing, in a Modelio Open Source 5.4 that the test launches.
+
+The test starts its own Modelio (own configuration, data and workspace folders, own ScriptServer port), so it runs
+next to Modelio windows already open. Steps, in order (a step is skipped when an earlier one failed):
+
+1. create a blank project, like File > New project (ModelioAutoTest's new_project recipe: a copy of a project that
+   has ScriptServer serves as a throwaway bootstrap; the new project gets ScriptServer and is reopened for real);
+2. install the TOSCA Designer module built in this repository (target/ToscaDesigner_*.jmdac): it starts and deploys
+   its ToscaLibrary model component;
+3. right-click the root package > TOSCA Designer > TOSCA Model: a <<ToscaModel>> package and its diagram;
+4. right-click that package > TOSCA Designer > Topology Template > Topology Template Diagram;
+5. two node templates from the diagram palette (real clicks), named in place;
+6. deploy the MyrtusNodeTypes model component (skipped when no .ramc is found);
+7. type the node templates: one with ToscaLibrary's Compute, one with MYRTUS's MyrtusEdgeDevice (through the
+   module's proxy API: the UI sets the same <<MDAAssocDep>> link);
+8. export the CSAR (peer API): no problem reported, TOSCA.meta, valid YAML, every node template type defined;
+9. close Modelio (saving) and reopen the project: the module starts and the model is unchanged.
+
+Menu and palette labels are read in English or French. UI steps need the SWTBot jars ([ui] swtbot_lib).
+
+    MAT_CONFIG=<ModelioAutoTest config with [ui] swtbot_lib> pytest src/test/modelio/test_blank_project.py -v
+
+Settings (environment), with their defaults:
+    TD_MODELIO54            modelio.exe of Modelio Open Source 5.4 (config [modelio] executable, or usual places)
+    TD_BLANK_PORT           ScriptServer port of the launched Modelio (9333; must be free)
+    TD_BLANK_DIR            folder for its workspace, configuration and data (%LOCALAPPDATA%/ToscaDesignerTests/
+                            blank-project; emptied at the start; keep it out of OneDrive)
+    TD_SEED_PROJECT         a Modelio 5.4 project with ScriptServer, copied as the bootstrap (the smallest one found
+                            in the config's workspace and ~/modelio/workspace)
+    TD_SCRIPTSERVER_JMDAC   ScriptServer for the new project (the newest one in the seed's data/backups)
+    TD_JMDAC                TOSCA Designer to install (the newest target/ToscaDesigner_*.jmdac)
+    TD_NODETYPES_RAMC       MyrtusNodeTypes model component (MyrtusNodeTypes*/MyrtusNodeTypes_*.ramc in the same
+                            workspaces)
+    TD_KEEP_OPEN=1          leave the launched Modelio open at the end (to look at the result, or demo from it)
+"""
+import dataclasses
+import os
+import re
+import shutil
+import socket
+import sys
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from modelio_autotest import launcher, recipes
+from modelio_autotest.scriptserver import ScriptServer
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
+JY = HERE / "jython"
+PROJECT = "TD_Blank"
+MARKER = ".td-blank-project"        # only a folder holding this file is emptied
+
+# English and French labels (src/main/conf/module*.properties)
+TOSCA_DESIGNER = "TOSCA Designer"
+TOSCA_MODEL = ("TOSCA Model", "Modèle TOSCA")
+TOPOLOGY_GROUP = ("Topology Template", "Modèle de Topologie")
+TOPOLOGY_DIAGRAM = ("Topology Template Diagram", "Diagramme de Modèle de Topologie")
+NODE_TEMPLATE_TOOL = ("NodeTemplate", "Modèle de Nœud")
+
+# node template -> (node type, where it comes from)
+NODES = {"web_server": ("Compute", "ToscaLibrary"), "edge_node": ("MyrtusEdgeDevice", "MyrtusNodeTypes")}
+
+
+# --- settings --------------------------------------------------------------------------------------------------
+
+def _workspaces(cfg):
+    out = [Path(p) for p in (cfg.workspace, Path.home() / "modelio" / "workspace") if p]
+    return [p for p in dict.fromkeys(out) if p.is_dir()]
+
+
+def _modelio54(cfg):
+    candidates = [os.environ.get("TD_MODELIO54"), cfg.executable if cfg.version == "5.4" else None,
+                  Path.home() / "modelio" / "Modelio Open Source 5.4" / "modelio.exe",
+                  Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Modelio Open Source 5.4" / "modelio.exe",
+                  "/opt/modelio-open-source-5.4/modelio.sh"]
+    return next((str(p) for p in candidates if p and Path(p).is_file()), None)
+
+
+def _size(folder):
+    return sum(f.stat().st_size for f in Path(folder).rglob("*") if f.is_file())
+
+
+def _seed(cfg):
+    if os.environ.get("TD_SEED_PROJECT"):
+        return Path(os.environ["TD_SEED_PROJECT"])
+    seeds = []
+    for ws in _workspaces(cfg):
+        for conf in ws.glob("*/project.conf"):
+            text = conf.read_text(encoding="utf-8", errors="replace")
+            if 'modelioVersion="5.4"' in text and '<module name="ScriptServer"' in text \
+                    and list(conf.parent.glob("data/backups/modules/ScriptServer/*.jmdac")):
+                seeds.append(conf.parent)
+    return min(seeds, key=_size) if seeds else None
+
+
+def _newest(paths):
+    paths = [Path(p) for p in paths if Path(p).is_file()]
+    return max(paths, key=lambda p: p.stat().st_mtime) if paths else None
+
+
+def _port_free(port):
+    with socket.socket() as s:
+        return s.connect_ex(("127.0.0.1", port)) != 0
+
+
+def _empty_dir(root):
+    """Empty the test folder, refusing a non-empty folder that this test did not create."""
+    if root.exists():
+        if any(root.iterdir()) and not (root / MARKER).exists():
+            pytest.fail(f"{root} is not empty and was not created by this test (no {MARKER}): set TD_BLANK_DIR")
+        shutil.rmtree(root)
+    root.mkdir(parents=True)
+    (root / MARKER).write_text("created by ToscaDesigner/src/test/modelio/test_blank_project.py\n")
+
+
+# --- the launched Modelio ----------------------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def blank(cfg, swtbot_lib):
+    exe = _modelio54(cfg)
+    if not exe:
+        pytest.skip("Modelio Open Source 5.4 not found: set TD_MODELIO54")
+    seed = _seed(cfg)
+    if not seed or not (seed / "project.conf").is_file():
+        pytest.skip("no Modelio 5.4 project with ScriptServer to use as the bootstrap: set TD_SEED_PROJECT")
+    ss_jmdac = Path(os.environ["TD_SCRIPTSERVER_JMDAC"]) if os.environ.get("TD_SCRIPTSERVER_JMDAC") else \
+        _newest(seed.glob("data/backups/modules/ScriptServer/*.jmdac"))
+    if not ss_jmdac or not ss_jmdac.is_file():
+        pytest.skip("no ScriptServer .jmdac for Modelio 5.4: set TD_SCRIPTSERVER_JMDAC")
+    jmdac = Path(os.environ["TD_JMDAC"]) if os.environ.get("TD_JMDAC") else \
+        _newest((REPO / "target").glob("ToscaDesigner_*.jmdac"))
+    if not jmdac or not jmdac.is_file():
+        pytest.skip("no TOSCA Designer .jmdac: build the module (mvn package) or set TD_JMDAC")
+    ramc = Path(os.environ["TD_NODETYPES_RAMC"]) if os.environ.get("TD_NODETYPES_RAMC") else \
+        _newest([r for ws in _workspaces(cfg) for r in ws.glob("MyrtusNodeTypes*/MyrtusNodeTypes_*.ramc")])
+
+    port = int(os.environ.get("TD_BLANK_PORT", "9333"))
+    if not _port_free(port):
+        pytest.fail(f"port {port} is in use (another Modelio?): close it or set TD_BLANK_PORT")
+    local = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".cache")
+    root = Path(os.environ.get("TD_BLANK_DIR") or local / "ToscaDesignerTests" / "blank-project")
+    _empty_dir(root)
+    (root / "ws").mkdir()
+    run = dataclasses.replace(
+        cfg, mode="launch", executable=exe, workspace=str(root / "ws"), project=PROJECT, version="5.4", port=port,
+        timeout=max(cfg.timeout, 120), start_timeout=max(cfg.start_timeout, 300),
+        extra_args=["-configuration", str(root / "conf"), "-data", str(root / "data"),
+                    "-muser", "modelio", "-mpassword", "modelio"])
+    state = {"cfg": run, "ss": ScriptServer(run.host, run.port, run.timeout), "root": root, "jmdac": jmdac,
+             "ramc": ramc, "seed": seed, "ss_jmdac": ss_jmdac, "swtbot_lib": swtbot_lib, "done": set(),
+             "info": None, "error": None}
+    try:
+        state["info"] = recipes.new_project(run, PROJECT, seed, ss_jmdac, log_dir=root)
+    except Exception as e:      # reported by the first test, with the launcher log
+        state["error"] = f"{type(e).__name__}: {e}"
+    yield state
+    if os.environ.get("TD_KEEP_OPEN") != "1":
+        launcher.stop(run, save=True)
+
+
+def needs(blank, *steps):
+    missing = [s for s in steps if s not in blank["done"]]
+    if missing:
+        pytest.skip(f"an earlier step failed: {', '.join(missing)}")
+
+
+def ui(blank, snippet, **params):
+    return blank["ss"].call(snippet, timeout=300, swtbot_lib=blank["swtbot_lib"], **params)
+
+
+def menu_path(blank, path, wanted):
+    """The context-menu labels to click under TOSCA Designer: each level matches one of its candidate labels."""
+    tree = ui(blank, "swtbot_context_menu_list", path=path, root=TOSCA_DESIGNER, depth=len(wanted))
+    labels, level = [TOSCA_DESIGNER], tree
+    for candidates in wanted:
+        names = [x for x in level if isinstance(x, str)] + [x[0] for x in level if isinstance(x, list)]
+        hit = next((c for c in candidates if c in names), None)
+        if hit is None:
+            pytest.fail(f"none of {candidates} in the context menu of {'/'.join(path)} > {' > '.join(labels)}: "
+                        f"{tree}")
+        labels.append(hit)
+        level = next((x[1] for x in level if isinstance(x, list) and x[0] == hit), [])
+    return labels
+
+
+def summary(blank):
+    return blank["ss"].call(str(JY / "tosca_model_summary.py"))
+
+
+# --- the steps ---------------------------------------------------------------------------------------------------
+
+def test_01_blank_project_created(blank):
+    log = blank["root"] / "launcher.log"
+    assert blank["error"] is None, (f"creating {PROJECT} from the seed {blank['seed']} failed: {blank['error']}\n"
+                                    f"(launcher log: {log}, Modelio console: {blank['root'] / 'modelio-console.log'})")
+    info = blank["info"]
+    assert info["project"] == PROJECT
+    assert info["modelio_version"].startswith("5.4"), info["modelio_version"]
+    assert set(info["started_modules"]) == {"ModelerModule", "ScriptServer"}, info["started_modules"]
+    s = summary(blank)
+    assert s["models"] == [], f"a blank project has no TOSCA model: {s['models']}"
+    blank["root_path"] = s["root_path"]
+    blank["done"].add("project")
+
+
+def test_02_install_tosca_designer(blank):
+    needs(blank, "project")
+    ss = blank["ss"]
+    r = ss.call("install_module", jmdac=str(blank["jmdac"]), timeout=300)
+    assert r["status"] == "installed", r
+    ss.call("save_project", timeout=120)
+    info = ss.call("project_info")
+    assert "ToscaDesigner" in info["started_modules"], f"not started after install: {info['started_modules']}"
+    fragments = [p["id"] for p in info["parts"] if p["type"] == "GRamcFragment"]
+    assert any(f.startswith("ToscaLibrary") for f in fragments), \
+        f"the module did not deploy its ToscaLibrary model component: {fragments}"
+    blank["done"].add("module")
+
+
+def test_03_tosca_model_from_context_menu(blank):
+    needs(blank, "module")
+    path = blank["root_path"]
+    r = ui(blank, "swtbot_context_menu", path=path, menu=menu_path(blank, path, [TOSCA_MODEL]), settle=2)
+    assert r["selection"] == [path[-1]], f"the root package was not selected: {r['selection']}"
+    models = summary(blank)["models"]
+    assert len(models) == 1, f"expected one <<ToscaModel>> package: {models}"
+    assert [d["stereotypes"] for d in models[0]["diagrams"]] == [["ToscaDiagram"]], models[0]["diagrams"]
+    opened = [d["name"] for d in r.get("new_diagrams", [])]
+    assert models[0]["diagrams"][0]["name"] in opened, f"the TOSCA model diagram was not opened: {opened}"
+    blank["model"] = models[0]
+    blank["done"].add("model")
+
+
+def test_04_topology_template_from_context_menu(blank):
+    needs(blank, "model")
+    path = blank["model"]["path"]
+    r = ui(blank, "swtbot_context_menu", path=path, menu=menu_path(blank, path, [TOPOLOGY_GROUP, TOPOLOGY_DIAGRAM]),
+           settle=2)
+    tops = summary(blank)["models"][0]["topologies"]
+    assert len(tops) == 1, f"expected one <<TTopologyTemplate>> in {blank['model']['name']}: {tops}"
+    assert [d["stereotypes"] for d in tops[0]["diagrams"]] == [["TopologyTemplateDiagram"]], tops[0]["diagrams"]
+    opened = [d["name"] for d in r.get("new_diagrams", [])]
+    assert tops[0]["diagrams"][0]["name"] in opened, f"the topology diagram was not opened: {opened}"
+    blank["topology"] = tops[0]
+    blank["done"].add("topology")
+
+
+def test_05_node_templates_from_palette(blank):
+    needs(blank, "topology")
+    diagram = blank["topology"]["diagrams"][0]["name"]
+    for k, name in enumerate(NODES):
+        r, errors = None, []
+        for tool in NODE_TEMPLATE_TOOL:
+            try:
+                r = ui(blank, "ui_palette_create", diagram=diagram, tool=tool, at=[250 + 200 * k, 180], name=name)
+                break
+            except Exception as e:      # the other language's label
+                errors.append(str(e).splitlines()[0])
+        assert r is not None, f"no node template tool {NODE_TEMPLATE_TOOL} in the palette of {diagram}: {errors}"
+        made = [(e["name"], e["stereotypes"]) for e in r["new_owned"]]
+        assert made == [(name, ["TNodeTemplate"])], f"palette {r['active_tool']}: created {made}"
+        assert [d["name"] for d in r["new_drawn"]] == [name], f"not drawn in {diagram}: {r['new_drawn']}"
+    nodes = [n["name"] for n in summary(blank)["models"][0]["topologies"][0]["nodes"]]
+    assert sorted(nodes) == sorted(NODES), nodes
+    blank["ss"].call("save_project", timeout=120)
+    blank["done"].add("nodes")
+
+
+def test_06_deploy_myrtus_node_types(blank):
+    needs(blank, "module")
+    if not blank["ramc"]:
+        pytest.skip("no MyrtusNodeTypes .ramc found: set TD_NODETYPES_RAMC")
+    r = blank["ss"].call(str(JY / "tosca_deploy_ramc.py"), ramc=str(blank["ramc"]), timeout=300)
+    assert any(c.startswith("MyrtusNodeTypes ") for c in r["components"]), r["components"]
+    blank["done"].add("ramc")
+
+
+@pytest.mark.parametrize("node", list(NODES))
+def test_07_type_node_template(blank, node):
+    needs(blank, "nodes")
+    node_type, source = NODES[node]
+    if source == "MyrtusNodeTypes":
+        needs(blank, "ramc")
+    r = blank["ss"].call(str(JY / "tosca_set_node_type.py"), node=node, node_type=node_type, timeout=120)
+    assert r["type_of_node"] == node_type, r
+    blank["done"].add(f"typed:{node}")
+
+
+@pytest.fixture(scope="module")
+def export(blank):
+    needs(blank, "nodes")
+    out = blank["root"] / "export"
+    r = blank["ss"].call(str(JY / "tosca_export_api.py"), out_dir=str(out), timeout=300)
+    assert len(r["packages"]) == 1, r
+    pkg = r["packages"][0]
+    assert pkg["error"] is None, f"exportCsar failed: {pkg['error']}"
+    types = blank["ss"].call(str(JY / "tosca_csar_types.py"), csar=pkg["file"])["files"]
+    return {"package": pkg, "file": Path(pkg["file"]), "files": types}
+
+
+def test_08_export_reports_no_problem(export):
+    assert export["package"]["problems"] == [], export["package"]["problems"]
+
+
+def test_08_export_content(export):
+    with zipfile.ZipFile(export["file"]) as z:
+        meta = z.read("TOSCA-Metadata/TOSCA.meta").decode("utf-8")
+    assert re.search(r"^Entry-Definitions: \S", meta, re.M), meta
+    bad = {f: e["error"] for f, e in export["files"].items() if e["error"]}
+    assert not bad, f"definitions that are not valid YAML: {bad}"
+    templates = {n: t for e in export["files"].values() for n, t in e["node_templates"].items()}
+    assert sorted(templates) == sorted(NODES), f"node templates in the CSAR: {templates}"
+
+
+def _resolves(export, node):
+    """The node template's type is a node type the CSAR declares, or a TOSCA normative type."""
+    declared = {t for e in export["files"].values() for t in e["node_types"]}
+    templates = {n: t for e in export["files"].values() for n, t in e["node_templates"].items()}
+    t = templates.get(node)
+    assert t and (t in declared or re.fullmatch(r"tosca\.nodes\.[A-Z][\w.]*", t)), (
+        f"{node}: type {t!r} is neither declared in the CSAR ({sorted(declared)}) nor a TOSCA normative type")
+
+
+def test_08_myrtus_node_type_resolves(blank, export):
+    needs(blank, "typed:edge_node")
+    _resolves(export, "edge_node")
+
+
+@pytest.mark.xfail(strict=True, reason="known bug: ToscaLibrary's normative types export as '.Compute' (empty "
+                   "namespace) and are re-declared as 'nodes.Compute' with empty requirement types; expected "
+                   "'tosca.nodes.Compute'. Remove this mark once fixed.")
+def test_08_tosca_library_node_type_resolves(blank, export):
+    needs(blank, "typed:web_server")
+    _resolves(export, "web_server")
+
+
+def test_09_reopen_project(blank):
+    needs(blank, "nodes")
+    before = summary(blank)
+    assert not before["dirty"], "the project has unsaved changes before closing"
+    run = blank["cfg"]
+    launcher.stop(run, save=True)
+    launcher.start(run, log_dir=blank["root"])
+    info = launcher.wait_ready(run)
+    assert "ToscaDesigner" in info["started_modules"], f"not started after reopening: {info['started_modules']}"
+    after = summary(blank)
+    assert after["models"] == before["models"], "the TOSCA model changed after closing and reopening the project"

@@ -70,3 +70,34 @@ MAT_CONFIG=<config with [ui] swtbot_lib> MAT_PORT=9222 MAT_PROJECT="MYRTUS Face 
 
 It needs Windows, PowerShell and the SWTBot jars (`[ui] swtbot_lib`); elsewhere it is skipped. Leave Modelio
 alone while it runs: the Save dialog is a real window. The CSARs stay in `work/tosca-ui-export/port<port>/`.
+
+## A first project, from nothing (Modelio Open Source 5.4)
+
+`test_blank_project.py` follows a new user's first steps, in a Modelio 5.4 that the test launches itself (its own
+workspace, `-configuration` and `-data` folders, and ScriptServer port), so Modelio windows that are already open
+are not touched:
+
+1. create a blank project, like File > New project (ModelioAutoTest's `new_project` recipe: a copy of a 5.4
+   project that has ScriptServer serves as a throwaway bootstrap);
+2. install the module built here (`target/ToscaDesigner_*.jmdac`): it starts and deploys ToscaLibrary;
+3. right-click the root package > TOSCA Designer > TOSCA Model;
+4. right-click the new package > TOSCA Designer > Topology Template > Topology Template Diagram;
+5. two node templates from the diagram palette, named in place (real clicks);
+6. deploy the MyrtusNodeTypes model component;
+7. type the node templates: ToscaLibrary's `Compute` and MYRTUS's `MyrtusEdgeDevice`;
+8. export the CSAR (`exportCsar`): no problem reported, valid YAML, and every node template type declared in the
+   CSAR or a TOSCA normative type;
+9. close Modelio, saving, and reopen the project: the module starts and the model is unchanged.
+
+```sh
+MAT_CONFIG=<config with [ui] swtbot_lib> pytest src/test/modelio/test_blank_project.py -v    # about 4 min
+```
+
+It finds Modelio 5.4, a seed project, ScriptServer, the module and the `.ramc` by itself; the module docstring
+lists the `TD_*` variables that override them (port: `TD_BLANK_PORT`, default 9333). The project, the Modelio
+logs and the CSAR stay in `%LOCALAPPDATA%/ToscaDesignerTests/blank-project/` until the next run.
+`TD_KEEP_OPEN=1` leaves Modelio open on the result.
+
+Known bug, marked `xfail`: a node template typed with a ToscaLibrary type exports as `type: .Compute` (expected
+`tosca.nodes.Compute`), and the CSAR re-declares the type as `nodes.Compute`, with empty capability and
+relationship types. Once fixed, the test fails as XPASS(strict): then remove the mark.
