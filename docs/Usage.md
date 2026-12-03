@@ -1,15 +1,113 @@
 # Usage
 
-## Launching TOSCA Designer
+This page starts with a step-by-step tutorial: a small topology, from an empty project to a CSAR file. The sections
+after it are reference: exports, the TOSCA version, the topology audit.
 
-1. Open Modelio 5.4.1.
-2. Open or create a UML project.
-3. Ensure the TOSCA Designer module is installed for the project (`Configuration > Install a module in this project`).
+Before you start, install Modelio and TOSCA Designer, and add the MYRTUS node types to your project: see
+[Installation](Installation.md), steps 1 to 4.
 
-## Creating a Topology Template
+## Your first topology
 
-- Use the module's graphical editors to define node types, relationship types, and policies.
-- Save exports via the module menus to `.tosca` or `.csar`.
+You will model a face detection service, packaged as a container, hosted on an edge server:
+
+- `edge_server`, of type `MyrtusCompute`;
+- `face_detection`, of type `MyrtusSWComponent`, with its container image;
+- a `hostedOn` relationship from `face_detection` to `edge_server`.
+
+Menus and palettes below are given in English. If Modelio runs in French, the labels are translated (for example
+**Modèle TOSCA**, **Modèle de Nœud**, **Exporter**).
+
+### 1. Create a TOSCA model
+
+In the model browser, right-click the root package of your project and choose **TOSCA Designer > TOSCA Model**.
+
+TOSCA Designer creates a `<<ToscaModel>>` package and opens its diagram. Everything you model for TOSCA goes in
+this package, and it is what you export as a CSAR.
+
+### 2. Create a topology template
+
+Right-click the new TOSCA model package and choose
+**TOSCA Designer > Topology Template > Topology Template Diagram**.
+
+TOSCA Designer creates a topology template in the package and opens its diagram. The palette on the left of the
+diagram holds the tools used in the next steps.
+
+### 3. Add the node templates
+
+1. In the palette, under **Templates**, click **NodeTemplate**, then click in the diagram.
+2. Type the name, `edge_server`, and press Enter.
+3. Do the same for a second node template, `face_detection`.
+
+### 4. Give each node template its node type
+
+1. Select `edge_server` in the diagram.
+2. Open the **TOSCA Properties** tab, below the diagram.
+3. In the **Node Type** row, choose `MyrtusCompute`. You can also drag `MyrtusCompute` from the model browser
+   (under `eu.myrtus`) onto the value.
+4. Do the same for `face_detection`, with `MyrtusSWComponent`.
+
+The node types of the **ToscaLibrary** component (`Compute`, `SoftwareComponent`, ...) are the TOSCA normative
+types. The MYRTUS types are derived from them and add the properties MYRTUS needs; prefer them for MYRTUS
+use cases. Their properties are described in [MYRTUS TOSCA node types](TOSCA-Node-Types.md).
+
+### 5. Set property values
+
+`MyrtusSWComponent` requires a container image, `docker_image`.
+
+1. In the palette, under **Attributes**, click **Property (Node Template)**, then click on `face_detection`.
+2. Name the new property `docker_image`.
+3. Select it, and in the **TOSCA Properties** tab enter its **Value**, for example
+   `registry.example.org/myrtus/face-detection:1.0`.
+
+Add `edge_zone` to `edge_server` the same way, with the value `edge`.
+
+### 6. Connect the node templates
+
+1. In the palette, under **Templates**, click **RelationshipTemplate**.
+2. Click `face_detection`, then `edge_server`.
+3. Select the new link, and in the **TOSCA Properties** tab:
+   - give it a **Name**, for example `face_detection_host`;
+   - set its **Type** to `hostedOn` (in ToscaLibrary, under `tosca.relationships`).
+
+Each relationship template of a topology needs its own name: the export reports two relationship templates with
+the same name as a problem.
+
+### 7. Save and export the CSAR
+
+1. Save the project (**Ctrl+S**).
+2. In the model browser, right-click the TOSCA model package and choose **TOSCA Designer > Export**.
+3. Choose a folder and a file name ending in `.csar`, then click **Save**.
+
+TOSCA Designer writes the CSAR and shows **Success**. If it finds a problem in the generated files (for example a
+duplicate name), it still writes the CSAR, but shows **CSAR file generated with problems** with the file, the line
+and how to fix it.
+
+The CSAR is a zip file. `TOSCA-Metadata/TOSCA.meta` describes it, and the `_definitions` folder holds the topology
+and the node types it uses, in TOSCA YAML.
+
+### 8. Check the topology (optional)
+
+Right-click the TOSCA model package and choose **TOSCA Designer > Audit topology**. An HTML report opens in your
+browser, with the architectural risks found (see [Auditing a Topology](#auditing-a-topology)). This small topology
+gives few findings, as it says little about the hardware.
+
+### Next steps
+
+- Open the [MYRTUS Face Application](https://github.com/Modelio-R-D/MyrtusFaceAppToscaDesigner) for a complete
+  model: several node templates, requirements, capabilities and deployment artifacts.
+- To export TOSCA 2.0 instead of 1.3, see [Choosing the TOSCA Version](#choosing-the-tosca-version).
+
+## Exports
+
+Right-click an element, then **TOSCA Designer > Export**:
+
+- on a TOSCA model package: a CSAR (`.csar`) with the whole model;
+- on a node type or a topology template: a single TOSCA YAML file (`.tosca`).
+
+**TOSCA Designer > Export to Lakeside Labs DSE format**, on a topology template, writes the topology in the input
+format of the Lakeside Labs design-space exploration tool.
+
+Example outputs are in [examples/generated-tosca](../examples/generated-tosca).
 
 ## Choosing the TOSCA Version
 
@@ -37,12 +135,13 @@ The 21 rules come from [tosca_audit.py](https://github.com/Modelio-R-D/TOSCA-con
 - the properties used by tosca_audit.py (`cpu_info`, `ram_gib`, `node_role`, `accelerator`, and `orchestrator` and `liqo_enabled` on cluster nodes).
 
 A rule only fires on data the model gives: a topology without hardware details gets few findings.
-## Importing Example Projects
-
-- `File > Import project` then select one of the example zips included in the release.
-
-Generated `.tosca` and `.csar` outputs can be found in [examples/generated-tosca](../examples/generated-tosca).
 
 ## Troubleshooting
 
-- If the module doesn't appear in the module catalog, ensure your `.jmdac` is compatible with Modelio 5.4.1 and that Java 8 is active.
+- No **TOSCA Designer** entry in the context menu: check in **Configuration > Modules...** that the module is
+  installed in the project and started. The **Topology Template** and **Export** entries only appear on a TOSCA
+  model package (created in step 1), not on an ordinary package.
+- `MyrtusCompute` and the other MYRTUS types cannot be chosen as node type: add the MYRTUS node types to the
+  project ([Installation](Installation.md), step 4).
+- **CSAR file generated with problems**: the message names the file and the line. The most frequent cause is two
+  elements with the same name in one topology.

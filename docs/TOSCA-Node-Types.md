@@ -152,9 +152,11 @@ deployment and design-space exploration tools.
 
 The five types are available for TOSCA Designer as a model component,
 `MyrtusNodeTypes_2.0.00.ramc`, attached to the TOSCA Designer releases from
-v0.6.0. Deploy it in your project (Configuration > Model components), then
-select one of the types as the Node Type of your node templates. It requires
-TOSCA Designer 0.6.0 or later on Modelio 5.4.1.
+v0.6.1. Add it to your project (Configuration > Libraries..., then **Add from
+local file...** in the Local libraries section), then select one of the types
+as the Node Type of your node templates: see
+[Your first topology](Usage.md#your-first-topology). It requires TOSCA
+Designer 0.6 or later on Modelio 5.4.1.
 
 ![The MYRTUS node types in Modelio TOSCA Designer: the eu.myrtus package in the model browser, the five node types on a diagram, and the TOSCA properties of MyrtusEdgeDevice](images/myrtus-node-types-tosca-designer.png)
 
