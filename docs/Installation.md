@@ -3,20 +3,20 @@
 This page explains how to install Modelio and add the TOSCA Designer module to a project. Once it is installed,
 follow [Your first topology](Usage.md#your-first-topology) to build a model and export it as a CSAR.
 
-## Requirements
+## Downloads
 
-- [Modelio Open Source 5.4.1](https://github.com/ModelioOpenSource/Modelio/releases/tag/v5.4.1). Modelio comes with
-  its own Java runtime: you do not need to install Java to use TOSCA Designer (only to build it, see
-  [Development](Development.md)).
-- The TOSCA Designer module, `ToscaDesigner_<version>.jmdac`, from the
-  [releases page](https://github.com/Modelio-R-D/ToscaDesigner/releases). Take the most recent release.
-- Optional: the MYRTUS node types, `MyrtusNodeTypes_<version>.ramc`, attached to the releases from v0.6.1
-  (see [MYRTUS TOSCA node types](TOSCA-Node-Types.md)).
+| What | Download |
+| --- | --- |
+| Modelio Open Source 5.4.1 | Windows: [Modelio-Open-Source-5.4.1_64.exe](https://github.com/ModelioOpenSource/Modelio/releases/download/v5.4.1/Modelio-Open-Source-5.4.1_64.exe)<br>Debian, Ubuntu: [modelio-open-source-5.4.1_amd64.deb](https://github.com/ModelioOpenSource/Modelio/releases/download/v5.4.1/modelio-open-source-5.4.1_amd64.deb)<br>Red Hat 8: [modelio-open-source-5.4.1.el8.x86_64.rpm](https://github.com/ModelioOpenSource/Modelio/releases/download/v5.4.1/modelio-open-source-5.4.1.el8.x86_64.rpm)<br>All files: [Modelio 5.4.1 release page](https://github.com/ModelioOpenSource/Modelio/releases/tag/v5.4.1) |
+| TOSCA Designer module | [ToscaDesigner_0.6.01.jmdac](https://github.com/Modelio-R-D/ToscaDesigner/releases/download/v0.6.1/ToscaDesigner_0.6.01.jmdac)<br>Newer versions: [latest release](https://github.com/Modelio-R-D/ToscaDesigner/releases/latest) |
+| MYRTUS node types (optional) | [MyrtusNodeTypes_2.0.00.ramc](https://github.com/Modelio-R-D/ToscaDesigner/releases/download/v0.6.1/MyrtusNodeTypes_2.0.00.ramc), described in [MYRTUS TOSCA node types](TOSCA-Node-Types.md) |
+
+Modelio comes with its own Java runtime: you do not need to install Java to use TOSCA Designer (only to build it,
+see [Development](Development.md)). The MYRTUS node types need TOSCA Designer 0.6 or later.
 
 ## Step 1: Install Modelio 5.4.1
 
-Download the installer for your system from the
-[Modelio 5.4.1 release page](https://github.com/ModelioOpenSource/Modelio/releases/tag/v5.4.1) and install it.
+Download the installer for your system (see [Downloads](#downloads)) and run it.
 
 ## Step 2: Add TOSCA Designer to the modules catalog
 
@@ -30,7 +30,7 @@ You do this once per Modelio installation.
 
    ![The Modules catalog dialog](images/install-2.png)
 
-3. Select the `ToscaDesigner_<version>.jmdac` file you downloaded, then close the dialog.
+3. Select the [`ToscaDesigner_<version>.jmdac`](#downloads) file you downloaded, then close the dialog.
 
    ![Choosing the .jmdac file](images/install-3.png)
 
@@ -66,7 +66,7 @@ To use the MYRTUS cloud-fog-edge node types (`MyrtusCompute`, `MyrtusEdgeDevice`
 
 1. Open **Configuration > Libraries...**.
 2. In the **Local libraries** section, click **Add from local file...** and select
-   `MyrtusNodeTypes_<version>.ramc`.
+   [`MyrtusNodeTypes_<version>.ramc`](#downloads).
 
 The types appear in the model browser, under `eu.myrtus`.
 
