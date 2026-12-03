@@ -15,6 +15,7 @@ import org.modelio.metamodel.uml.infrastructure.ModelTree;
 import org.modelio.vcore.smkernel.mapi.MObject;
 
 import fr.softeam.toscadesigner.export.util.ExportErrorHandler;
+import fr.softeam.toscadesigner.export.util.ExportFiles;
 import fr.softeam.toscadesigner.export.util.NodeTypeResolver;
 import fr.softeam.toscadesigner.export.util.YamlChecker;
 import fr.softeam.toscadesigner.export.checker.NodeTypeChecker;
@@ -121,7 +122,7 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
             this.problems.add(problem);
         }
         zos.putNextEntry(new ZipEntry("_definitions/" + fileName));
-        zos.write(content.getBytes());
+        zos.write(ExportFiles.utf8(content));
         zos.closeEntry();
     }
 
@@ -142,7 +143,7 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
             metadataContent = "TOSCA-Meta-File-Version: 1.0\n" + "CSAR-Version: 1.1\n"
                     + "Created-By: Modelio MYRTUS TOSCA Designer\n" + "Entry-Definitions: _definitions/\n";
         }
-        zos.write(metadataContent.getBytes());
+        zos.write(ExportFiles.utf8(metadataContent));
         zos.closeEntry();
     }
 

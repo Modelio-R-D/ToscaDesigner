@@ -1,6 +1,5 @@
 package fr.softeam.toscadesigner.export.lakeside;
 
-import java.io.FileWriter;
 import java.io.IOException;
 
 import org.eclipse.jface.dialogs.MessageDialog;
@@ -17,6 +16,7 @@ import fr.softeam.toscadesigner.export.registry.HandlebarsHelperRegistry;
 import fr.softeam.toscadesigner.export.util.TemplateConstants;
 import fr.softeam.toscadesigner.export.checker.TopologyTemplateChecker;
 import fr.softeam.toscadesigner.export.lakeside.registry.LakesideHandlebarsHelperRegistry;
+import fr.softeam.toscadesigner.export.util.ExportFiles;
 
 @objid("1e65fdd7-7b55-4d44-bec4-2dca7dd6e95e")
 public class LakesideLabsDseFileGenerator extends AbstractToscaFileGenerator {
@@ -62,9 +62,10 @@ public class LakesideLabsDseFileGenerator extends AbstractToscaFileGenerator {
             return;
         }
 
-        try (FileWriter fileWriter = new FileWriter(filePath)) {
+        try {
+            // render first: a template error must not leave an empty or partial file
             String content = renderTemplate(handlebars, object, TemplateConstants.LAKESIDE_DSE_TEMPLATE);
-            fileWriter.write(content);
+            ExportFiles.writeUtf8(filePath, content);
             MessageDialog.openInformation(Display.getCurrent().getActiveShell(), "Success",
                     getFileType() + " saved successfully");
         } catch (IOException ex) {

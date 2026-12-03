@@ -1,6 +1,5 @@
 package fr.softeam.toscadesigner.export;
 
-import java.io.FileWriter;
 import java.io.IOException;
 import com.github.jknack.handlebars.HandlebarsException;
 import com.modeliosoft.modelio.javadesigner.annotations.objid;
@@ -10,6 +9,7 @@ import org.modelio.api.module.context.log.ILogService;
 import org.modelio.vcore.smkernel.mapi.MObject;
 
 import fr.softeam.toscadesigner.export.util.ExportErrorHandler;
+import fr.softeam.toscadesigner.export.util.ExportFiles;
 import fr.softeam.toscadesigner.export.util.YamlChecker;
 
 @objid ("25521c06-6c79-4148-89ee-f4e056e7d0da")
@@ -39,9 +39,10 @@ public class ToscaFileGenerator extends AbstractToscaFileGenerator {
     public void generateContent(MObject object) throws IOException {
         String filePath = saveToFile(getFileExtensions(), getFileType());
         if (filePath != null) {
-            try (FileWriter fileWriter = new FileWriter(filePath)) {
+            try {
+                // render first: a template error must not leave an empty or partial file
                 String content = renderTemplate(handlebars, object);
-                fileWriter.write(content);
+                ExportFiles.writeUtf8(filePath, content);
                 String problem = YamlChecker.check(new java.io.File(filePath).getName(), content);
                 if (problem == null) {
                     MessageDialog.openInformation(Display.getCurrent().getActiveShell(), "Success",
