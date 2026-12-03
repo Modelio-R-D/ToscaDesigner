@@ -9,9 +9,9 @@ next to Modelio windows already open. Steps, in order (a step is skipped when an
    its ToscaLibrary model component;
 3. right-click the root package > TOSCA Designer > TOSCA Model: a <<ToscaModel>> package and its diagram;
 4. right-click that package > TOSCA Designer > Topology Template > Topology Template Diagram;
-5. two node templates from the diagram palette (real clicks), named in place;
+5. three node templates from the diagram palette (SWT mouse events on the palette and canvas), named in place;
 6. deploy the MyrtusNodeTypes model component (skipped when no .ramc is found);
-7. type the node templates: one with ToscaLibrary's Compute, one with MYRTUS's MyrtusEdgeDevice (through the
+7. type the node templates: ToscaLibrary's Compute, MYRTUS's MyrtusEdgeDevice and MyrtusSWComponent (through the
    module's proxy API: the UI sets the same <<MDAAssocDep>> link);
 8. export the CSAR (peer API): no problem reported, TOSCA.meta, valid YAML, every node template type defined;
    then export it like a user (Windows): right-click the TOSCA model > TOSCA Designer > Export, answer the
@@ -25,7 +25,10 @@ Menu and palette labels are read in English or French. UI steps need the SWTBot 
 Demo video (Windows: ffmpeg on PATH or MAT_FFMPEG; see modelio_autotest.recording): with TD_VIDEO=<folder>, the
 launched Modelio is maximized and recorded from step 1 to the menu export, each step captioned and followed by a
 pause (TD_VIDEO_PAUSE seconds, 2.5), into <folder>/tosca-designer-blank-project.mp4. Only Modelio's windows are
-recorded, even with the session locked. The Save dialog types the CSAR's full path: for a video to share, set
+recorded. In the video, context menus and the palette are driven with real mouse and keyboard input (the cursor
+moves, menus open on screen, names are typed): the session must be unlocked (the test fails at once otherwise) and
+nobody may use the mouse or keyboard meanwhile. Modelio is kept above other windows while recording, and a click is
+refused when the cursor is not over Modelio. The Save dialog types the CSAR's full path: for a video to share, set
 TD_BLANK_DIR outside your user folder, e.g. C:/Users/Public/ToscaDesignerDemo/blank-project.
 
 Settings (environment), with their defaults:
@@ -152,6 +155,11 @@ def blank(cfg, swtbot_lib):
     ramc = Path(os.environ["TD_NODETYPES_RAMC"]) if os.environ.get("TD_NODETYPES_RAMC") else \
         _newest([r for ws in _workspaces(cfg) for r in ws.glob("MyrtusNodeTypes*/MyrtusNodeTypes_*.ramc")])
 
+    if os.environ.get("TD_VIDEO"):     # the video drives menus and palette with real input: an unlocked screen
+        from modelio_autotest.recording import keep_awake, session_locked
+        if session_locked():
+            pytest.fail("TD_VIDEO: the session is locked; real input (menus, palette) needs it unlocked")
+        keep_awake()
     port = int(os.environ.get("TD_BLANK_PORT", "9333"))
     if not _port_free(port):
         pytest.fail(f"port {port} is in use (another Modelio?): close it or set TD_BLANK_PORT")
@@ -175,10 +183,13 @@ def blank(cfg, swtbot_lib):
     if os.environ.get("TD_VIDEO") and state["error"] is None:
         from modelio_autotest.recording import Recorder
         state["rec"] = Recorder(os.environ["TD_VIDEO"], VIDEO_NAME, pid=native_dialogs.modelio_pid(state["ss"]),
-                                maximize=True)
+                                maximize=True, on_top=True)
         state["rec"].start()
     yield state
     end_video(state)
+    if os.environ.get("TD_VIDEO"):
+        from modelio_autotest.recording import keep_awake
+        keep_awake(False)
     if os.environ.get("TD_KEEP_OPEN") != "1":
         launcher.stop(run, save=True)
 
@@ -219,6 +230,9 @@ def needs(blank, *steps):
 
 
 def ui(blank, snippet, **params):
+    # in a video, menus and palette are driven with real input (the cursor moves, menus open on screen)
+    if blank.get("rec") and snippet in ("swtbot_context_menu", "ui_palette_create"):
+        params.setdefault("human", True)
     return blank["ss"].call(snippet, timeout=300, swtbot_lib=blank["swtbot_lib"], **params)
 
 

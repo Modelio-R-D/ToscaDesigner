@@ -82,9 +82,9 @@ are not touched:
 2. install the module built here (`target/ToscaDesigner_*.jmdac`): it starts and deploys ToscaLibrary;
 3. right-click the root package > TOSCA Designer > TOSCA Model;
 4. right-click the new package > TOSCA Designer > Topology Template > Topology Template Diagram;
-5. two node templates from the diagram palette, named in place (real clicks);
+5. three node templates from the diagram palette, named in place (SWT mouse events);
 6. deploy the MyrtusNodeTypes model component;
-7. type the node templates: ToscaLibrary's `Compute` and MYRTUS's `MyrtusEdgeDevice`;
+7. type the node templates: ToscaLibrary's `Compute`, MYRTUS's `MyrtusEdgeDevice` and `MyrtusSWComponent`;
 8. export the CSAR (`exportCsar`): no problem reported, valid YAML, and every node template type declared in the
    CSAR or a TOSCA normative type;
 9. close Modelio, saving, and reopen the project: the module starts and the model is unchanged.
@@ -97,6 +97,11 @@ It finds Modelio 5.4, a seed project, ScriptServer, the module and the `.ramc` b
 lists the `TD_*` variables that override them (port: `TD_BLANK_PORT`, default 9333). The project, the Modelio
 logs and the CSAR stay in `%LOCALAPPDATA%/ToscaDesignerTests/blank-project/` until the next run.
 `TD_KEEP_OPEN=1` leaves Modelio open on the result.
+
+`TD_VIDEO=<folder>` records a captioned demo video of steps 1 to 8 (Windows, ffmpeg). In the video, context menus
+and the palette are driven with real mouse and keyboard input, so the menus are seen opening: unlock the session and
+leave the mouse and keyboard alone while it runs (about 5 min). Set `TD_BLANK_DIR` outside your user folder (e.g.
+`C:/Users/Public/ToscaDesignerDemo/blank-project`): the Save dialog shows the CSAR's path.
 
 Known bug, marked `xfail`: a node template typed with a ToscaLibrary type exports as `type: .Compute` (expected
 `tosca.nodes.Compute`), and the CSAR re-declares the type as `nodes.Compute`, with empty capability and
