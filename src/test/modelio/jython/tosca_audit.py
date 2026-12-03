@@ -1,5 +1,5 @@
 # Audit every modifiable <<ToscaModel>> package of the open project through the peer API
-# (IToscaDesignerPeerModule.auditTopology, 0.6.00+), writing one HTML report each. The model is only read.
+# (IToscaDesignerPeerModule.auditTopology, 0.6.01+), writing one HTML report each. The model is only read.
 # Runs through ModelioAutoTest's ScriptServer client (its prelude gives PARAMS, result, session, project_service).
 # PARAMS: out_dir (folder Modelio can write; created if missing).
 # Result: {"has_api", "dirty", "packages": [{"name", "file", "size", "findings", "error"}]}
