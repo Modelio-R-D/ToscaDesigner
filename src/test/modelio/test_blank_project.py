@@ -14,11 +14,19 @@ next to Modelio windows already open. Steps, in order (a step is skipped when an
 7. type the node templates: one with ToscaLibrary's Compute, one with MYRTUS's MyrtusEdgeDevice (through the
    module's proxy API: the UI sets the same <<MDAAssocDep>> link);
 8. export the CSAR (peer API): no problem reported, TOSCA.meta, valid YAML, every node template type defined;
+   then export it like a user (Windows): right-click the TOSCA model > TOSCA Designer > Export, answer the
+   Save dialog, and get "Success";
 9. close Modelio (saving) and reopen the project: the module starts and the model is unchanged.
 
 Menu and palette labels are read in English or French. UI steps need the SWTBot jars ([ui] swtbot_lib).
 
     MAT_CONFIG=<ModelioAutoTest config with [ui] swtbot_lib> pytest src/test/modelio/test_blank_project.py -v
+
+Demo video (Windows: ffmpeg on PATH or MAT_FFMPEG; see modelio_autotest.recording): with TD_VIDEO=<folder>, the
+launched Modelio is maximized and recorded from step 1 to the menu export, each step captioned and followed by a
+pause (TD_VIDEO_PAUSE seconds, 2.5), into <folder>/tosca-designer-blank-project.mp4. Only Modelio's windows are
+recorded, even with the session locked. The Save dialog types the CSAR's full path: for a video to share, set
+TD_BLANK_DIR outside your user folder, e.g. C:/Users/Public/ToscaDesignerDemo/blank-project.
 
 Settings (environment), with their defaults:
     TD_MODELIO54            modelio.exe of Modelio Open Source 5.4 (config [modelio] executable, or usual places)
@@ -39,12 +47,13 @@ import re
 import shutil
 import socket
 import sys
+import time
 import zipfile
 from pathlib import Path
 
 import pytest
 
-from modelio_autotest import launcher, recipes
+from modelio_autotest import launcher, native_dialogs, recipes
 from modelio_autotest.scriptserver import ScriptServer
 
 HERE = Path(__file__).resolve().parent
@@ -59,6 +68,10 @@ TOSCA_MODEL = ("TOSCA Model", "Modèle TOSCA")
 TOPOLOGY_GROUP = ("Topology Template", "Modèle de Topologie")
 TOPOLOGY_DIAGRAM = ("Topology Template Diagram", "Diagramme de Modèle de Topologie")
 NODE_TEMPLATE_TOOL = ("NodeTemplate", "Modèle de Nœud")
+EXPORT = ("Export", "Exporter")
+SUCCESS_TITLE = "Success"
+PROBLEMS_TITLE = "CSAR file generated with problems"     # CsarFileGenerator.PROBLEMS_TITLE
+VIDEO_NAME = "tosca-designer-blank-project"
 
 # node template -> (node type, where it comes from)
 # app: a MyrtusNodeTypes type with requirements (host, accelerator), whose links lost their role tags in the RAMC
@@ -158,9 +171,45 @@ def blank(cfg, swtbot_lib):
         state["info"] = recipes.new_project(run, PROJECT, seed, ss_jmdac, log_dir=root)
     except Exception as e:      # reported by the first test, with the launcher log
         state["error"] = f"{type(e).__name__}: {e}"
+    state["rec"] = None
+    if os.environ.get("TD_VIDEO") and state["error"] is None:
+        from modelio_autotest.recording import Recorder
+        state["rec"] = Recorder(os.environ["TD_VIDEO"], VIDEO_NAME, pid=native_dialogs.modelio_pid(state["ss"]),
+                                maximize=True)
+        state["rec"].start()
     yield state
+    end_video(state)
     if os.environ.get("TD_KEEP_OPEN") != "1":
         launcher.stop(run, save=True)
+
+
+# --- demo video (TD_VIDEO) ---------------------------------------------------------------------------------------
+
+def show(blank, caption):
+    """Caption the step about to run in the video, and give viewers time to read it."""
+    if blank.get("rec"):
+        blank["rec"].caption(caption)
+        hold(blank)
+
+
+def hold(blank, factor=1.0):
+    """In the video, a pause to look at what the step did."""
+    if blank.get("rec"):
+        time.sleep(float(os.environ.get("TD_VIDEO_PAUSE", "2.5")) * factor)
+
+
+def end_video(blank):
+    """Stop recording and add the cards; the end card shows the exported CSAR (from the menu export, if done)."""
+    rec = blank.get("rec")
+    if not rec:
+        return
+    blank["rec"] = None
+    rec.stop()
+    lines = blank.get("video_end") or ["(the export was not reached)"]
+    out = rec.finish(title="TOSCA Designer for Modelio 5.4",
+                     subtitle="From a blank project to a CSAR: TOSCA model, topology, node templates, export",
+                     end_lines=lines, note="Recorded from an automated UI test (ToscaDesigner/src/test/modelio)")
+    print(f"\ndemo video: {out}")
 
 
 def needs(blank, *steps):
@@ -205,11 +254,13 @@ def test_01_blank_project_created(blank):
     s = summary(blank)
     assert s["models"] == [], f"a blank project has no TOSCA model: {s['models']}"
     blank["root_path"] = s["root_path"]
+    show(blank, f"1. A blank project in Modelio {info['modelio_version'][:3]}: {PROJECT}, with no TOSCA model yet")
     blank["done"].add("project")
 
 
 def test_02_install_tosca_designer(blank):
     needs(blank, "project")
+    show(blank, "2. Install the TOSCA Designer module: it brings the TOSCA normative types (ToscaLibrary)")
     ss = blank["ss"]
     r = ss.call("install_module", jmdac=str(blank["jmdac"]), timeout=300)
     assert r["status"] == "installed", r
@@ -219,13 +270,16 @@ def test_02_install_tosca_designer(blank):
     fragments = [p["id"] for p in info["parts"] if p["type"] == "GRamcFragment"]
     assert any(f.startswith("ToscaLibrary") for f in fragments), \
         f"the module did not deploy its ToscaLibrary model component: {fragments}"
+    hold(blank)
     blank["done"].add("module")
 
 
 def test_03_tosca_model_from_context_menu(blank):
     needs(blank, "module")
     path = blank["root_path"]
-    r = ui(blank, "swtbot_context_menu", path=path, menu=menu_path(blank, path, [TOSCA_MODEL]), settle=2)
+    menu = menu_path(blank, path, [TOSCA_MODEL])
+    show(blank, f"3. Right-click the root package > {' > '.join(menu)}")
+    r = ui(blank, "swtbot_context_menu", path=path, menu=menu, settle=2)
     assert r["selection"] == [path[-1]], f"the root package was not selected: {r['selection']}"
     models = summary(blank)["models"]
     assert len(models) == 1, f"expected one <<ToscaModel>> package: {models}"
@@ -233,26 +287,30 @@ def test_03_tosca_model_from_context_menu(blank):
     opened = [d["name"] for d in r.get("new_diagrams", [])]
     assert models[0]["diagrams"][0]["name"] in opened, f"the TOSCA model diagram was not opened: {opened}"
     blank["model"] = models[0]
+    hold(blank)
     blank["done"].add("model")
 
 
 def test_04_topology_template_from_context_menu(blank):
     needs(blank, "model")
     path = blank["model"]["path"]
-    r = ui(blank, "swtbot_context_menu", path=path, menu=menu_path(blank, path, [TOPOLOGY_GROUP, TOPOLOGY_DIAGRAM]),
-           settle=2)
+    menu = menu_path(blank, path, [TOPOLOGY_GROUP, TOPOLOGY_DIAGRAM])
+    show(blank, f"4. Right-click the TOSCA model > {' > '.join(menu)}")
+    r = ui(blank, "swtbot_context_menu", path=path, menu=menu, settle=2)
     tops = summary(blank)["models"][0]["topologies"]
     assert len(tops) == 1, f"expected one <<TTopologyTemplate>> in {blank['model']['name']}: {tops}"
     assert [d["stereotypes"] for d in tops[0]["diagrams"]] == [["TopologyTemplateDiagram"]], tops[0]["diagrams"]
     opened = [d["name"] for d in r.get("new_diagrams", [])]
     assert tops[0]["diagrams"][0]["name"] in opened, f"the topology diagram was not opened: {opened}"
     blank["topology"] = tops[0]
+    hold(blank)
     blank["done"].add("topology")
 
 
 def test_05_node_templates_from_palette(blank):
     needs(blank, "topology")
     diagram = blank["topology"]["diagrams"][0]["name"]
+    show(blank, f"5. Palette: Node Template, clicked in the diagram, {len(NODES)} times: {', '.join(NODES)}")
     for k, name in enumerate(NODES):
         r, errors = None, []
         for tool in NODE_TEMPLATE_TOOL:
@@ -265,6 +323,7 @@ def test_05_node_templates_from_palette(blank):
         made = [(e["name"], e["stereotypes"]) for e in r["new_owned"]]
         assert made == [(name, ["TNodeTemplate"])], f"palette {r['active_tool']}: created {made}"
         assert [d["name"] for d in r["new_drawn"]] == [name], f"not drawn in {diagram}: {r['new_drawn']}"
+        hold(blank, 0.5)
     nodes = [n["name"] for n in summary(blank)["models"][0]["topologies"][0]["nodes"]]
     assert sorted(nodes) == sorted(NODES), nodes
     blank["ss"].call("save_project", timeout=120)
@@ -275,8 +334,10 @@ def test_06_deploy_myrtus_node_types(blank):
     needs(blank, "module")
     if not blank["ramc"]:
         pytest.skip("no MyrtusNodeTypes .ramc found: set TD_NODETYPES_RAMC")
+    show(blank, "6. Deploy the MyrtusNodeTypes model component: the MYRTUS node types (eu.myrtus)")
     r = blank["ss"].call(str(JY / "tosca_deploy_ramc.py"), ramc=str(blank["ramc"]), timeout=300)
     assert any(c.startswith("MyrtusNodeTypes ") for c in r["components"]), r["components"]
+    hold(blank)
     blank["done"].add("ramc")
 
 
@@ -286,6 +347,7 @@ def test_07_type_node_template(blank, node):
     node_type, source = NODES[node]
     if source == "MyrtusNodeTypes":
         needs(blank, "ramc")
+    show(blank, f"7. Node type of {node}: {node_type} ({'TOSCA normative type' if source == 'ToscaLibrary' else 'MYRTUS'})")
     r = blank["ss"].call(str(JY / "tosca_set_node_type.py"), node=node, node_type=node_type, timeout=120)
     assert r["type_of_node"] == node_type, r
     blank["done"].add(f"typed:{node}")
@@ -352,7 +414,36 @@ def test_08_type_names(blank, export):
     assert not [n for n, t in text.items() if "\r" in t], "CRLF in the exported files"
 
 
+@pytest.mark.skipif(sys.platform != "win32" or not native_dialogs.supported(),
+                    reason="the native Save dialog is answered on Windows only")
+def test_08_export_from_menu(blank, export):
+    """Export like a user: right-click the TOSCA model > TOSCA Designer > Export, the Save dialog, "Success" (no
+    problem). The CSAR has the same entries as the peer API's."""
+    needs(blank, "typed:web_server")
+    path = blank["model"]["path"]
+    menu = menu_path(blank, path, [EXPORT])
+    target = blank["root"] / "export" / f"{PROJECT}-menu.csar"
+    if target.exists():
+        target.unlink()
+    show(blank, f"8. Right-click the TOSCA model > {' > '.join(menu)}, then save the CSAR")
+    pid = native_dialogs.modelio_pid(blank["ss"])
+    with native_dialogs.SaveDialogAnswerer(pid, target, then_close_title=[SUCCESS_TITLE, PROBLEMS_TITLE],
+                                           then_button="OK", timeout=120) as answerer:
+        ui(blank, "swtbot_context_menu", path=path, menu=menu, out_file=str(target), wait=60, settle=1)
+    assert answerer.code == 0, f"Save / Success dialogs: {answerer.outcome}\n  " + "\n  ".join(answerer.trace)
+    assert answerer.closed_title == SUCCESS_TITLE, f"'{answerer.closed_title}' shown instead of '{SUCCESS_TITLE}'"
+    assert target.is_file(), f"no CSAR written by the menu command at {target}"
+    with zipfile.ZipFile(target) as z, zipfile.ZipFile(export["file"]) as api:
+        assert sorted(z.namelist()) == sorted(api.namelist()), (z.namelist(), api.namelist())
+        files = [n for n in z.namelist() if n.endswith(".tosca")]
+    templates = {n: t for e in export["files"].values() for n, t in e["node_templates"].items()}
+    blank["video_end"] = ([f"{target.name}: {len(files)} definitions files, no problem reported"]
+                          + [f"{n}: {t}" for n, t in templates.items()])
+    hold(blank)
+
+
 def test_09_reopen_project(blank):
+    end_video(blank)        # the video ends with the export: closing and reopening Modelio is not part of it
     needs(blank, "nodes")
     before = summary(blank)
     assert not before["dirty"], "the project has unsaved changes before closing"
