@@ -26,6 +26,8 @@ public class ToscaDesignerComponentContributor extends AbstractModelComponentCon
 
     private static final String MDA_ASSOC_DEP = "MDAAssocDep";
 
+    private static final String MDA_ASSOC_DEP_ROLE = "MDAAssocDepRole";
+
     @objid ("0b5255cd-9324-4f13-9cba-464cb041ca15")
     private IModelingSession session = ToscaDesignerModule.getInstance().getModuleContext().getModelingSession();
 
@@ -103,8 +105,14 @@ public class ToscaDesignerComponentContributor extends AbstractModelComponentCon
     @objid ("0520ef61-88e2-4d60-a161-4e2c6bd4aae1")
     @Override
     public Set<TagType> getTagTypes() {
-        // TODO Auto-generated method stub
-        return Collections.emptySet();
+        // The role tag of the TOSCA links (MDAAssocDep dependencies): without it a packaged model component keeps
+        // the links but not their roles, and the proxies, which select links by role, find none of them.
+        Set<TagType> tagTypes = new HashSet<>();
+        tagTypes.add(this.session.getMetamodelExtensions().getTagType(MODELER_MODULE, MDA_ASSOC_DEP_ROLE,
+                ToscaDesignerModule.getInstance().getModuleContext().getModelioServices().getMetamodelService()
+                        .getMetamodel().getMClass(Dependency.class)));
+        tagTypes.remove(null);
+        return tagTypes;
     }
 
 }

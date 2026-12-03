@@ -1,19 +1,15 @@
 package fr.softeam.toscadesigner.export.util;
 
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.modelio.metamodel.uml.infrastructure.ModelElement;
-import org.modelio.metamodel.uml.infrastructure.Stereotype;
 import org.modelio.metamodel.uml.statik.Class;
 
 import fr.softeam.toscadesigner.api.tosca.standard.class_.TNodeTemplate;
 import fr.softeam.toscadesigner.api.tosca.standard.class_.TNodeType;
 import fr.softeam.toscadesigner.api.tosca.standard.class_.TTopologyTemplate;
-import fr.softeam.toscadesigner.impl.ToscaDesignerModule;
 
 /**
  * Collects and manages import statements for TOSCA files.
@@ -42,21 +38,19 @@ public final class ImportCollector {
             String derivedFromValue = PropertyResolver.resolveProperty(context, "derivedFrom");
             if (!NodeTypeResolver.isNormative(derivedFromValue)) {
                 String parentName = derivedFromValue.trim();
-                imports.add(new Import(NodeTypeResolver.localNameOf(parentName) + ".tosca",
-                        NodeTypeResolver.namespaceOf(parentName), "MYRTUS-"));
+                // the file the parent is packaged in (CsarFileGenerator names it after the element)
+                Class parent = NodeTypeResolver.allNodeTypes().get(parentName);
+                String file = parent != null ? ToscaNames.fileName(parent)
+                        : ToscaNames.fileName(NodeTypeResolver.localNameOf(parentName));
+                imports.add(new Import(file, NodeTypeResolver.namespaceOf(parentName), "MYRTUS-"));
             }
         } else if (new TopologyTemplateChecker().isTypeOf(context)) {
-            List<TNodeTemplate> nodeTemplates = context.getCompositionChildren().stream().filter(object -> {
-                Stereotype tNodeTemplateStereotype = ToscaDesignerModule.getInstance().getModuleContext()
-                        .getModelingSession().getMetamodelExtensions().getStereotype("TNodeTemplate", object.getMClass());
-                return tNodeTemplateStereotype != null && ((ModelElement) object).isStereotyped(tNodeTemplateStereotype);
-            }).map(Class.class::cast).map(TNodeTemplate::safeInstantiate).collect(Collectors.toList());
-            for (TNodeTemplate nodeTemplate : nodeTemplates) {
+            // node templates of the topology and of its groups; normative types (tosca.*) need no import
+            for (TNodeTemplate nodeTemplate : NodeTypeResolver.nodeTemplates(context)) {
                 TNodeType nodeType = nodeTemplate.getNodeType();
-                if (nodeType != null) {
-                    String typeName = nodeType.getElement().getName();
-                    String targetNamespace = nodeType.getTargetNamespace();
-                    imports.add(new Import(typeName + ".tosca", targetNamespace, "MYRTUS-"));
+                if (nodeType != null && !ToscaNames.isNormativeType(nodeType.getElement())) {
+                    imports.add(new Import(ToscaNames.fileName(nodeType.getElement()),
+                            Objects.toString(nodeType.getTargetNamespace(), ""), "MYRTUS-"));
                 }
             }
         }

@@ -14,9 +14,11 @@ import org.modelio.api.module.context.log.ILogService;
 import org.modelio.metamodel.uml.infrastructure.ModelTree;
 import org.modelio.vcore.smkernel.mapi.MObject;
 
+import fr.softeam.toscadesigner.export.util.ExportChecks;
 import fr.softeam.toscadesigner.export.util.ExportErrorHandler;
 import fr.softeam.toscadesigner.export.util.ExportFiles;
 import fr.softeam.toscadesigner.export.util.NodeTypeResolver;
+import fr.softeam.toscadesigner.export.util.ToscaNames;
 import fr.softeam.toscadesigner.export.util.YamlChecker;
 import fr.softeam.toscadesigner.export.checker.NodeTypeChecker;
 import fr.softeam.toscadesigner.export.checker.TopologyTemplateChecker;
@@ -66,21 +68,29 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
            }
     }
 
-    /** Title of the warning shown instead of "Success" when generated files are not valid YAML. */
+    /** Title of the warning shown instead of "Success" when the CSAR has problems. */
     public static final String PROBLEMS_TITLE = "CSAR file generated with problems";
 
-    /** Problems found in the generated files of the CSAR being written (see {@link #writeCsar}). */
+    /** Problems found in the CSAR being written (see {@link #writeCsar}). */
     private final List<String> problems = new ArrayList<>();
+
+    /** Entries already written in the CSAR being written: two elements must not share a file. */
+    private final java.util.Set<String> entries = new java.util.HashSet<>();
 
     /**
      * Write the CSAR of {@code toscaModel} to {@code filePath}, without any dialog: the part of
      * {@link #generateContent} that scripts and the peer API use. Errors are not reported in a dialog but
      * thrown; a partly written file is deleted.
-     * @return the problems found in the generated files (each definitions file must be valid YAML, without
-     *         duplicate keys), one line each; empty if none. The file is written either way.
+     * @return the problems found, one line each, empty if none: model problems ({@link ExportChecks}, e.g. a
+     *         node template without node type), two elements exported to the same file, and generated files that
+     *         are not valid YAML (e.g. duplicate keys). The file is written either way.
      */
     public List<String> writeCsar(MObject toscaModel, String filePath) throws IOException {
         this.problems.clear();
+        this.entries.clear();
+        if (toscaModel instanceof ModelTree) {
+            this.problems.addAll(ExportChecks.check((ModelTree) toscaModel));
+        }
         java.io.File file = new java.io.File(filePath);
         try (FileOutputStream fos = new FileOutputStream(file);
                 ZipOutputStream zos = new ZipOutputStream(fos)) {
@@ -107,7 +117,7 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
     /** The warning text for {@code problems}: what is wrong, and what to do. */
     public static String problemsMessage(List<String> problems) {
         StringBuilder message = new StringBuilder("The CSAR file was written, but an orchestrator may reject it "
-                + "or silently drop elements: these generated files are not valid YAML.\n\n");
+                + "or silently drop elements:\n\n");
         for (String problem : problems) {
             message.append("- ").append(problem).append("\n");
         }
@@ -117,6 +127,19 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
     }
 
     private void addChecked(ZipOutputStream zos, String fileName, String content) throws IOException {
+        if (!this.entries.add(fileName)) {
+            // a second element with the same file name: keep its content under another name (a ZIP cannot hold
+            // two entries with one name), but imports of that name reach only the first one
+            String base = fileName.substring(0, fileName.length() - ".tosca".length());
+            int n = 2;
+            while (!this.entries.add(base + "_" + n + ".tosca")) {
+                n++;
+            }
+            this.problems.add(fileName + ": two elements are exported to this file (same name once spaces and "
+                    + "special characters are replaced); the second one was written to " + base + "_" + n
+                    + ".tosca: rename one of them");
+            fileName = base + "_" + n + ".tosca";
+        }
         String problem = YamlChecker.check(fileName, content);
         if (problem != null) {
             this.problems.add(problem);
@@ -158,10 +181,10 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
         String firstNodeType = null;
         for (MObject element : ((ModelTree) toscaModel).getCompositionChildren()) {
             if (new TopologyTemplateChecker().isTypeOf(element)) {
-                return "_definitions/" + element.getName() + ".tosca";
+                return "_definitions/" + ToscaNames.fileName((org.modelio.metamodel.uml.infrastructure.ModelElement) element);
             }
             if (firstNodeType == null && new NodeTypeChecker().isTypeOf(element)) {
-                firstNodeType = "_definitions/" + element.getName() + ".tosca";
+                firstNodeType = "_definitions/" + ToscaNames.fileName((org.modelio.metamodel.uml.infrastructure.ModelElement) element);
             }
         }
         return firstNodeType;
@@ -179,14 +202,14 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
         for (MObject element : modelPackage.getCompositionChildren()) {
             if (new NodeTypeChecker().isTypeOf(element) ||
                     new TopologyTemplateChecker().isTypeOf(element)) {
-                addChecked(zos, element.getName() + ".tosca", renderTemplate(handlebars, element));
+                addChecked(zos, ToscaNames.fileName((org.modelio.metamodel.uml.infrastructure.ModelElement) element), renderTemplate(handlebars, element));
             }
         }
 
         // Node types used by this model but defined elsewhere (e.g. in the MyrtusNodeTypes model
         // component): package them too, so that every import of the CSAR resolves.
         for (org.modelio.metamodel.uml.statik.Class external : NodeTypeResolver.externalDependencies(modelPackage)) {
-            addChecked(zos, external.getName() + ".tosca", renderTemplate(handlebars, external));
+            addChecked(zos, ToscaNames.fileName(external), renderTemplate(handlebars, external));
         }
     }
 

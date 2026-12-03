@@ -88,10 +88,53 @@ def test_text_is_utf8(value_export):
         f"{r['node']}.{r['property']} not written as {_yaml_quoted(VALUE)} in {r['topology']}.tosca")
 
 
-def test_value_export_reports_no_problem(value_export):
-    assert value_export["problems"] == [], f"exportCsar reported: {value_export['problems']}"
+def test_value_export_reports_no_yaml_problem(value_export):
+    """The value does not break the YAML. Model problems of the project (e.g. an artifact without type) are
+    reported too since 0.6.01, and are not this test's business: YAML problems name a file and a line."""
+    yaml = [p for p in value_export["problems"] if ".tosca, line " in p]
+    assert yaml == [], f"exportCsar reported: {yaml}"
 
 
 def test_value_export_model_restored(value_export):
     assert value_export["restored"], "the temporary property value was not rolled back"
     assert value_export["dirty_after"] == value_export["dirty_before"], "the project was left modified"
+
+
+# A topology name with a space and a '/' (a file name must not make folders), a node name YAML would misread unquoted
+TOPOLOGY_NAME = "Face App/v2"
+NODE_NAME = "Edge node: #1"
+NAMES_SNIPPET = str(HERE / "jython" / "tosca_export_names.py")
+TYPES_SNIPPET = str(HERE / "jython" / "tosca_csar_types.py")
+
+
+@pytest.fixture(scope="module")
+def names_export(ss, modelio, work_dir):
+    if "ToscaDesigner" not in modelio["started_modules"]:
+        pytest.skip("the ToscaDesigner module is not started in the open project")
+    out = work_dir / "tosca-checks" / "awkward-names.csar"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    r = ss.call(NAMES_SNIPPET, timeout=180, out_file=str(out), topology_name=TOPOLOGY_NAME, node_name=NODE_NAME)
+    if "skipped" in r:
+        pytest.skip(r["skipped"])
+    r["files"] = ss.call(TYPES_SNIPPET, csar=str(out))["files"] if r["written"] else {}
+    return r
+
+
+def test_names_file_name_sanitized(names_export):
+    """The topology's file is named after it with spaces and special characters replaced: no folder, no space."""
+    assert "_definitions/Face_App_v2.tosca" in names_export["files"], sorted(names_export["files"])
+
+
+def test_names_yaml_valid(names_export):
+    """A node name with ': ' and '#' is quoted: every file parses, the node template keeps its name, and no YAML
+    problem is reported."""
+    bad = {f: e["error"] for f, e in names_export["files"].items() if e["error"]}
+    assert not bad, bad
+    templates = {n for e in names_export["files"].values() for n in e["node_templates"]}
+    assert NODE_NAME in templates, sorted(templates)
+    assert not [p for p in names_export["problems"] if ", line " in p], names_export["problems"]
+
+
+def test_names_model_restored(names_export):
+    assert names_export["restored"], "the temporary names were not rolled back"
+    assert names_export["dirty_after"] == names_export["dirty_before"], "the project was left modified"

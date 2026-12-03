@@ -21,6 +21,7 @@ import fr.softeam.toscadesigner.export.util.PropertyResolver;
 import fr.softeam.toscadesigner.export.util.StereotypeHelper;
 import fr.softeam.toscadesigner.export.util.TemplateClassifier;
 import fr.softeam.toscadesigner.export.util.TemplateConstants;
+import fr.softeam.toscadesigner.export.util.ToscaNames;
 import fr.softeam.toscadesigner.export.util.YamlFormatter;
 
 /**
@@ -148,6 +149,13 @@ public final class HandlebarsHelperRegistry {
     }
 
     private void registerYamlHelpers(Handlebars handlebars) {
+        // {{{yamlKey name}}} -> the name as a YAML key: as is when YAML reads it back unchanged, else double-quoted
+        handlebars.registerHelper("yamlKey", (Object value, Options options) -> ToscaNames.yamlKey(value));
+        // {{{yamlName value}}} -> a name-like value (type, node, path...): like yamlKey, but nothing for no value
+        handlebars.registerHelper("yamlName", (Object value, Options options) -> value == null
+                || value.toString().isEmpty() ? "" : ToscaNames.yamlKey(value));
+        // {{{toscaName this}}} -> the TOSCA name of a type (tosca.nodes.Compute, eu.myrtus.MyrtusCompute...)
+        handlebars.registerHelper("toscaName", (ModelElement type, Options options) -> ToscaNames.typeName(type));
         handlebars.registerHelper("formatYamlValue",
                 (Object value, Options options) -> YamlFormatter.formatScalar(value));
         // {{{formatYamlQuoted value}}} -> always a double-quoted YAML string, never HTML-escaped

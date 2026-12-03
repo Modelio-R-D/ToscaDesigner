@@ -61,7 +61,9 @@ TOPOLOGY_DIAGRAM = ("Topology Template Diagram", "Diagramme de Modèle de Topolo
 NODE_TEMPLATE_TOOL = ("NodeTemplate", "Modèle de Nœud")
 
 # node template -> (node type, where it comes from)
-NODES = {"web_server": ("Compute", "ToscaLibrary"), "edge_node": ("MyrtusEdgeDevice", "MyrtusNodeTypes")}
+# app: a MyrtusNodeTypes type with requirements (host, accelerator), whose links lost their role tags in the RAMC
+NODES = {"web_server": ("Compute", "ToscaLibrary"), "edge_node": ("MyrtusEdgeDevice", "MyrtusNodeTypes"),
+         "app": ("MyrtusSWComponent", "MyrtusNodeTypes")}
 
 
 # --- settings --------------------------------------------------------------------------------------------------
@@ -329,12 +331,25 @@ def test_08_myrtus_node_type_resolves(blank, export):
     _resolves(export, "edge_node")
 
 
-@pytest.mark.xfail(strict=True, reason="known bug: ToscaLibrary's normative types export as '.Compute' (empty "
-                   "namespace) and are re-declared as 'nodes.Compute' with empty requirement types; expected "
-                   "'tosca.nodes.Compute'. Remove this mark once fixed.")
 def test_08_tosca_library_node_type_resolves(blank, export):
     needs(blank, "typed:web_server")
     _resolves(export, "web_server")
+
+
+def test_08_type_names(blank, export):
+    """Types are referenced by their TOSCA names: ToscaLibrary's normative types as tosca.*, capitalized, and not
+    re-declared in the CSAR; requirement definitions of the MyrtusNodeTypes types keep their capability and
+    relationship (the model component lost the links' role tags)."""
+    needs(blank, "typed:web_server")
+    declared = {t for e in export["files"].values() for t in e["node_types"]}
+    assert not [t for t in declared if t.startswith(("tosca.", "nodes."))], declared
+    with zipfile.ZipFile(export["file"]) as z:
+        text = {n: z.read(n).decode("utf-8") for n in z.namelist() if n.endswith(".tosca")}
+    wrong = re.compile(r"^\s*-?\s*(type|capability|relationship|node|derived_from):"
+                       r"\s*(\.|$|tosca\.(nodes|relationships)\.[a-z])")
+    bad = [f"{n}: {line.strip()}" for n, t in text.items() for line in t.splitlines() if wrong.search(line)]
+    assert not bad, "empty or wrong type references:\n" + "\n".join(bad)
+    assert not [n for n, t in text.items() if "\r" in t], "CRLF in the exported files"
 
 
 def test_09_reopen_project(blank):

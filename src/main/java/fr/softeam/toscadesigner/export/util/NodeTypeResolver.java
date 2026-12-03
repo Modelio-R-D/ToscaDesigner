@@ -14,6 +14,7 @@ import org.modelio.metamodel.uml.infrastructure.ModelTree;
 import org.modelio.metamodel.uml.statik.Class;
 import org.modelio.vcore.smkernel.mapi.MObject;
 
+import fr.softeam.toscadesigner.api.tosca.standard.class_.TGroup;
 import fr.softeam.toscadesigner.api.tosca.standard.class_.TNodeTemplate;
 import fr.softeam.toscadesigner.api.tosca.standard.class_.TNodeType;
 import fr.softeam.toscadesigner.export.checker.NodeTypeChecker;
@@ -30,10 +31,25 @@ public final class NodeTypeResolver {
         // Utility class - no instances
     }
 
-    /** Qualified TOSCA name of a node type, as written by TNodeType.hbs: owner name + "." + type name. */
+    /** Qualified TOSCA name of a node type, as declared by TNodeType.hbs ({@link ToscaNames#typeName}). */
     public static String qualifiedName(Class nodeType) {
-        MObject owner = nodeType.getCompositionOwner();
-        return owner != null ? owner.getName() + "." + nodeType.getName() : nodeType.getName();
+        return ToscaNames.typeName(nodeType);
+    }
+
+    /**
+     * Node templates of a topology template: its own, and those of its groups (TGroup.hbs writes them too),
+     * in model order.
+     */
+    public static List<TNodeTemplate> nodeTemplates(MObject topology) {
+        List<TNodeTemplate> result = new ArrayList<>();
+        for (MObject element : topology.getCompositionChildren()) {
+            if (element instanceof Class && TNodeTemplate.canInstantiate(element)) {
+                result.add(TNodeTemplate.safeInstantiate((Class) element));
+            } else if (element instanceof Class && TGroup.canInstantiate(element)) {
+                result.addAll(nodeTemplates(element));
+            }
+        }
+        return result;
     }
 
     /** Namespace part of a qualified name ("eu.myrtus.MyrtusCompute" -> "eu.myrtus"). */
@@ -80,12 +96,10 @@ public final class NodeTypeResolver {
                 owned.add(qualifiedName((Class) child));
                 pending.add(Objects2.nullToEmpty(PropertyResolver.resolveProperty((Class) child, "derivedFrom")));
             } else if (topologyChecker.isTypeOf(child)) {
-                for (MObject element : child.getCompositionChildren()) {
-                    if (element instanceof Class && TNodeTemplate.canInstantiate(element)) {
-                        TNodeType type = TNodeTemplate.safeInstantiate((Class) element).getNodeType();
-                        if (type != null) {
-                            pending.add(qualifiedName(type.getElement()));
-                        }
+                for (TNodeTemplate template : nodeTemplates(child)) {
+                    TNodeType type = template.getNodeType();
+                    if (type != null) {
+                        pending.add(qualifiedName(type.getElement()));
                     }
                 }
             }

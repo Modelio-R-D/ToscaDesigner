@@ -1,13 +1,13 @@
-{{name}}:
-  type: {{getProperty this "nodeType"}}
+{{{yamlKey name}}}:
+  type: {{{yamlName (getProperty this "nodeType")}}}
 {{#unless (noStereotypeApplications this "Metadata")}}
   metadata:
 {{#each ../ownedAttribute}}{{#extension}}{{#eq name "Metadata"}}
-    {{../name}}: {{{formatYamlQuoted ../value}}}
+    {{{yamlKey ../name}}}: {{{formatYamlQuoted ../value}}}
 {{/eq}}{{/extension}}{{/each}}{{/unless}}{{#unless (noStereotypeApplications this "TPropertyDef")}}
   properties:
 {{#each ../ownedAttribute}}{{#extension}}{{#eq name "TPropertyDef"}}
-    {{../name}}: {{{formatYamlQuoted ../value}}}
+    {{{yamlKey ../name}}}: {{{formatYamlQuoted ../value}}}
 {{/eq}}{{/extension}}{{/each}}
 {{/unless}}
 {{#unless (noStereotypeApplications this "RequirementsType")}}
@@ -19,9 +19,9 @@
 {{#unless (noStereotypeApplications this "TDeploymentArtifacts")}}
   artifacts:
 {{#each ../ownedElement}}{{#extension}}{{#eq name "TDeploymentArtifacts"}}{{#each ../ownedElement}}{{#extension}}{{#eq name "TDeploymentArtifact"}}
-    {{../name}}:
-      type: {{getProperty ../this "type"}}
-      deploy_path: {{getProperty ../this "deploy_path"}}
-      file: {{getProperty ../this "file"}}
+    {{{yamlKey ../name}}}:
+      type: {{{yamlName (getProperty ../this "type")}}}
+      deploy_path: {{{yamlName (getProperty ../this "deploy_path")}}}
+      file: {{{yamlName (getProperty ../this "file")}}}
 {{/eq}}{{/extension}}{{/each}}{{/eq}}{{/extension}}{{/each}}
 {{/unless}}

@@ -1,14 +1,14 @@
-{{name}}:
+{{{yamlKey name}}}:
 {{#if (getProperty this "description")}}
   description: {{{formatYamlValue (getProperty this "description")}}}
 {{/if}}
-  event: {{getProperty this "event"}}
+  event: {{{yamlName (getProperty this "event")}}}
 {{#if (getProperty this "condition")}}
-  condition: {{{getProperty this "condition"}}}
+  condition: {{{formatYamlQuoted (getProperty this "condition")}}}
 {{/if}}
 {{#if (getProperty this "action")}}
   action:
-    - {{{getProperty this "action"}}}
+    - {{{formatYamlQuoted (getProperty this "action")}}}
 {{else}}
   action: []
 {{/if}}

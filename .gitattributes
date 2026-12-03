@@ -1,0 +1,3 @@
+# Templates are written to exported YAML as is: LF on every platform, so a CSAR does not depend on the OS
+# that built the module (a Windows checkout gave CRLF lines mixed with LF ones).
+*.hbs text eol=lf

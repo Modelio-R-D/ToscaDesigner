@@ -1,6 +1,6 @@
 {{#unless (noStereotypeApplications this "Metadata")}}metadata:{{/unless}}
 {{#ownedAttribute as |metadata|}}{{#extension as |extension|}}{{#eq extension.name "Metadata"}}
-    {{metadata.name}}: {{{formatYamlQuoted metadata.value}}}
+    {{{yamlKey metadata.name}}}: {{{formatYamlQuoted metadata.value}}}
 {{/eq}}{{/extension}}{{/ownedAttribute}}
 {{imports this}}
 topology_template:
@@ -35,8 +35,8 @@ topology_template:
 {{#unless (noStereotypeApplications this "TRelationshipTemplateEnd")}}
   relationship_templates:
   {{#ownedElement}}{{#targetingEnd}}{{#association as |association|}}{{#extension as |extension|}}{{#eq extension.name "TRelationshipTemplate"}}
-    {{association.name}}:
-      type: {{getProperty association "type"}}
+    {{{yamlKey association.name}}}:
+      type: {{{yamlName (getProperty association "type")}}}
   {{/eq}}{{/extension}}{{/association}}{{/targetingEnd}}{{/ownedElement}}
 {{/unless}}
 {{#unless (noStereotypeApplications this "PoliciesType")}}

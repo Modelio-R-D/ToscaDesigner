@@ -94,7 +94,7 @@ public final class PropertyResolver {
         switch (propertyName) {
             case "node":
                 TNodeTemplate node = tRequirement.getNode();
-                return node != null ? node.getElement().getName() : "''";
+                return node != null ? node.getElement().getName() : null;
             case "capability":
                 CapabilityStereotype capability = tRequirement.getCapability();
                 return capability != null ? capability.getElement().getName() : "";
@@ -110,13 +110,15 @@ public final class PropertyResolver {
     private static String resolveTRequirementDefinitionProperty(ModelElement context, String propertyName) {
         TRequirementDefinition tRequirementDefinition = TRequirementDefinition.safeInstantiate((Class) context);
         switch (propertyName) {
+            // links read with ModelLinks, not the proxy getters: node types deployed from a model component
+            // (MyrtusNodeTypes) lost the role tag the getters require, and their requirements came out empty
             case "node":
-                return tRequirementDefinition.getNodeType().getName();
+                return ToscaNames.typeName(ModelLinks.target(context, "nodeType", TNodeType::canInstantiate));
             case "capability":
-                TCapabilityType capability = tRequirementDefinition.getCapability();
-                return capability.getElement().getName();
+                return ToscaNames.typeName(ModelLinks.target(context, "capability", TCapabilityType::canInstantiate));
             case "relationshipType":
-                return tRequirementDefinition.getRelationshipType().getElement().getName();
+                return ToscaNames.typeName(
+                        ModelLinks.target(context, "relationshipType", TRelationshipType::canInstantiate));
             case "lowerBound":
                 return tRequirementDefinition.getLowerBound();
             case "upperBound":
@@ -128,29 +130,26 @@ public final class PropertyResolver {
 
     private static String resolveTRelationshipTemplateProperty(ModelElement context, String propertyName) {
         if ("type".equals(propertyName)) {
-            fr.softeam.toscadesigner.api.tosca.standard.association.TRelationshipTemplate tRelationshipTemplate = 
-                fr.softeam.toscadesigner.api.tosca.standard.association.TRelationshipTemplate
-                    .safeInstantiate((Association) context);
-            TRelationshipType relationshipType = tRelationshipTemplate.getRelationshipType();
-            Class element = relationshipType.getElement();
-            return element.getName();
+            TRelationshipType relationshipType = fr.softeam.toscadesigner.api.tosca.standard.association.TRelationshipTemplate
+                    .safeInstantiate((Association) context).getRelationshipType();
+            return relationshipType != null ? ToscaNames.typeName(relationshipType.getElement()) : null;
         }
         return null;
     }
 
     private static String resolveTNodeTemplateProperty(ModelElement context, String propertyName) {
         if ("nodeType".equals(propertyName)) {
-            TNodeTemplate tNodeTemplate = TNodeTemplate.safeInstantiate((Class) context);
-            TNodeType nodeType = tNodeTemplate.getNodeType();
-            return nodeType.getTargetNamespace() + "." + nodeType.getElement().getName();
+            // the name under which the type is declared (TNodeType.hbs), not targetNamespace + name: the
+            // normative types of ToscaLibrary have no targetNamespace and came out as ".Compute"
+            TNodeType nodeType = TNodeTemplate.safeInstantiate((Class) context).getNodeType();
+            return nodeType != null ? ToscaNames.typeName(nodeType.getElement()) : null;
         }
         return null;
     }
 
     private static String resolveTCapabilityDefinitionProperty(ModelElement context, String propertyName) {
         if ("capabilityType".equals(propertyName)) {
-            TCapabilityDefinition tCapabilityDefinition = TCapabilityDefinition.safeInstantiate((Class) context);
-            return tCapabilityDefinition.getCapabilityType().getElement().getName();
+            return ToscaNames.typeName(ModelLinks.target(context, "capabilityType", TCapabilityType::canInstantiate));
         }
         return null;
     }
@@ -159,11 +158,12 @@ public final class PropertyResolver {
         TPolicy tPolicy = TPolicy.safeInstantiate((Class) context);
         switch (propertyName) {
             case "type":
-                return tPolicy.getType().getElement().getName();
+                fr.softeam.toscadesigner.api.tosca.standard.class_.TPolicyType type = tPolicy.getType();
+                return type != null ? ToscaNames.typeName(type.getElement()) : null;
             case "policyTargets":
                 java.util.List<TNodeTemplate> targets = tPolicy.getTargets();
                 return targets.stream()
-                        .map(t -> t.getElement().getName())
+                        .map(t -> ToscaNames.yamlKey(t.getElement().getName()))
                         .collect(java.util.stream.Collectors.joining(", "));
             default:
                 return null;

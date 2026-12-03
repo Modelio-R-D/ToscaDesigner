@@ -1,10 +1,16 @@
-- {{name}}:
-   node: {{getProperty this "node"}}
-   relationship: {{getProperty this "relationship"}}
-   capability: {{getProperty this "capability"}}
+- {{{yamlKey name}}}:
+{{#if (getProperty this "node")}}
+   node: {{{yamlName (getProperty this "node")}}}
+{{/if}}
+{{#if (getProperty this "relationship")}}
+   relationship: {{{yamlName (getProperty this "relationship")}}}
+{{/if}}
+{{#if (getProperty this "capability")}}
+   capability: {{{yamlName (getProperty this "capability")}}}
+{{/if}}
    {{#unless (noStereotypeApplications this "TPropertyDef")}}
      properties:
      {{#each ../ownedAttribute}}{{#extension}}{{#eq name "TPropertyDef"}}
-     {{../name}}: {{{formatYamlQuoted ../value}}}
+     {{{yamlKey ../name}}}: {{{formatYamlQuoted ../value}}}
      {{/eq}}{{/extension}}{{/each}}
    {{/unless}}
