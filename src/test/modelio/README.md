@@ -85,10 +85,12 @@ are not touched:
 4. right-click the new package > TOSCA Designer > Topology Template > Topology Template Diagram, and expand the
    TOSCA model in the model browser;
 5. three node templates from the diagram palette, named in place (SWT mouse events);
-6. type the node templates: MYRTUS's `MyrtusEdgeDevice` and `MyrtusSWComponent`, ToscaLibrary's `Compute`;
+6. type the node templates in the TOSCA Properties view (Node Type row, Ctrl+Space in a video): MYRTUS's
+   `MyrtusEdgeDevice` and `MyrtusSWComponent`, ToscaLibrary's `Compute`;
 7. two relationship templates from the palette: click the source node template, then the target;
 8. a property in two node templates from the palette (`docker_image`, `protocol`), named in place;
-9. in the TOSCA Properties view: the relationships' type and name, the properties' values;
+9. in the TOSCA Properties view: the relationships' type and name; each property's Type (the node type's
+   property definition, e.g. `MyrtusSWComponent.docker_image`) and value;
 10. export the CSAR (`exportCsar`): no problem reported, valid YAML, every node template type declared in the
    CSAR or a TOSCA normative type, the relationships as requirements of their source node template, the property
    values; then the same export from the context menu, answering the Save dialog;
@@ -101,7 +103,8 @@ MAT_CONFIG=<config with [ui] swtbot_lib> pytest src/test/modelio/test_blank_proj
 It finds Modelio 5.4, a seed project, ScriptServer and the module by itself; the module docstring
 lists the `TD_*` variables that override them (port: `TD_BLANK_PORT`, default 9333). The project, the Modelio
 logs and the CSAR stay in `%LOCALAPPDATA%/ToscaDesignerTests/blank-project/` until the next run.
-`TD_KEEP_OPEN=1` leaves Modelio open on the result.
+`TD_KEEP_OPEN=1` leaves Modelio open on the result. Modelio is launched in English (`-nl en`); `TD_LOCALE=fr` gives
+the French interface. Native Windows dialogs, such as Save as, keep the language of Windows.
 
 `TD_VIDEO=<folder>` records a captioned demo video of steps 1 to 8 (Windows, ffmpeg). In the video, context menus
 and the palette are driven with real mouse and keyboard input, so the menus are seen opening: unlock the session and

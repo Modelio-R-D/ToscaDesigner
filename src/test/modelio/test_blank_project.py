@@ -12,18 +12,19 @@ next to Modelio windows already open. Steps, in order (a step is skipped when an
 4. right-click that package > TOSCA Designer > Topology Template > Topology Template Diagram; the TOSCA model is
    expanded in the model browser;
 5. three node templates from the diagram palette (SWT mouse events on the palette and canvas), named in place;
-6. type the node templates: MYRTUS's MyrtusEdgeDevice and MyrtusSWComponent, ToscaLibrary's Compute (through the
-   module's proxy API: the UI sets the same <<MDAAssocDep>> link);
+6. type the node templates in the TOSCA Properties view (Node Type row; in a video, Ctrl+Space and a double click
+   in Modelio's chooser): MYRTUS's MyrtusEdgeDevice and MyrtusSWComponent, ToscaLibrary's Compute;
 7. two relationship templates from the palette: click the source node template, then the target;
 8. a property in two node templates, from the palette, clicked inside the node template and named in place;
-9. in the TOSCA Properties view: the relationship templates' type (and a name), the properties' values; then
+9. in the TOSCA Properties view: the relationship templates' type (and a name); each property's Type, the node
+   type's property definition (MyrtusSWComponent.docker_image, MyrtusEdgeDevice.protocol), and its value; then
    (proxy API) a modelled requirement on the named relationship template, as models imported from Winery have;
 10. export the CSAR (peer API): no problem reported, TOSCA.meta, valid YAML, every node template type defined, the
    relationships as requirements of their source node template, the property values; then export it like a user
    (Windows): right-click the TOSCA model > TOSCA Designer > Export, answer the Save dialog, and get "Success";
 11. close Modelio (saving) and reopen the project: the module starts and the model is unchanged.
 
-Menu and palette labels are read in English or French. UI steps need the SWTBot jars ([ui] swtbot_lib).
+Modelio is launched in English (Eclipse -nl en; TD_LOCALE). Menu and palette labels are read in English or French. UI steps need the SWTBot jars ([ui] swtbot_lib).
 
     MAT_CONFIG=<ModelioAutoTest config with [ui] swtbot_lib> pytest src/test/modelio/test_blank_project.py -v
 
@@ -46,6 +47,8 @@ Settings (environment), with their defaults:
                             one found in the config's workspace and ~/modelio/workspace)
     TD_SCRIPTSERVER_JMDAC   ScriptServer for the new project (the newest one in the seed's data/backups)
     TD_JMDAC                TOSCA Designer to install (the newest target/ToscaDesigner_*.jmdac)
+    TD_LOCALE               language of Modelio and of the module (en; fr; empty: the system's). Native Windows
+                            dialogs, such as Save as, keep the language of Windows
     TD_KEEP_OPEN=1          leave the launched Modelio open at the end (to look at the result, or demo from it)
 """
 import dataclasses
@@ -78,7 +81,8 @@ NODE_TEMPLATE_TOOL = ("NodeTemplate", "Modèle de Nœud")
 RELATIONSHIP_TOOL = ("RelationshipTemplate", "Modèle de Relation")
 PROPERTY_TOOL = ("Property (Node Template)", "Propriété (Modèle de Nœud)")
 PROPERTIES_VIEW = "TOSCA Properties"
-UNNAMED_END = "+<"                  # a relationship's end in the model browser: "+<no name>" / "+<pas de nom>"
+UNNAMED_END = "+<"
+PROPERTY_TYPE_SHOWN = lambda owner, name: name    # how the Type row of a property reads once set                  # a relationship's end in the model browser: "+<no name>" / "+<pas de nom>"
 EXPORT = ("Export", "Exporter")
 SUCCESS_TITLE = "Success"
 PROBLEMS_TITLE = "CSAR file generated with problems"     # CsarFileGenerator.PROBLEMS_TITLE
@@ -97,8 +101,10 @@ RELATIONS = [("app", "web_server", "hostedOn", "app_host", "host"),
              ("edge_node", "web_server", "connectsTo", None, None)]
 # the relationship template that also gets a modelled requirement (TRequirement), as in Winery-imported models
 MODELLED = RELATIONS[0]
-# properties of the node types, created in a node template and given a value: (node template, property, value)
-PROPERTIES = [("app", "docker_image", "myrtus/app:1.0"), ("edge_node", "protocol", "MQTT")]
+# properties of the node types, created in a node template, typed with the node type's property definition and
+# given a value: (node template, property, value, node type defining it). Its Type reads <node type>.<property>.
+PROPERTIES = [("app", "docker_image", "myrtus/app:1.0", "MyrtusSWComponent"),
+              ("edge_node", "protocol", "MQTT", "MyrtusEdgeDevice")]
 
 
 # --- settings --------------------------------------------------------------------------------------------------
@@ -147,6 +153,13 @@ def _seed(cfg):
 def _newest(paths):
     paths = [Path(p) for p in paths if Path(p).is_file()]
     return max(paths, key=lambda p: p.stat().st_mtime) if paths else None
+
+
+def _locale_args():
+    """Eclipse's -nl: the language of Modelio and of the module (English by default, TD_LOCALE=fr for French,
+    TD_LOCALE= for the system's). Native Windows dialogs (Save as) keep the language of Windows."""
+    nl = os.environ.get("TD_LOCALE", "en")
+    return ["-nl", nl] if nl else []
 
 
 def _port_free(port):
@@ -208,7 +221,7 @@ def blank(cfg, swtbot_lib):
         cfg, mode="launch", executable=exe, workspace=str(root / "ws"), project=PROJECT, version="5.4", port=port,
         timeout=max(cfg.timeout, 120), start_timeout=max(cfg.start_timeout, 300),
         extra_args=["-configuration", str(root / "conf"), "-data", str(root / "data"),
-                    "-muser", "modelio", "-mpassword", "modelio"])
+                    "-muser", "modelio", "-mpassword", "modelio"] + _locale_args())
     state = {"cfg": run, "ss": ScriptServer(run.host, run.port, run.timeout), "root": root, "jmdac": jmdac,
              "seed": seed, "ss_jmdac": ss_jmdac, "swtbot_lib": swtbot_lib, "done": set(),
              "info": None, "error": None}
@@ -406,10 +419,17 @@ def test_05_node_templates_from_palette(blank):
 @pytest.mark.parametrize("node", list(NODES))
 def test_06_type_node_template(blank, node):
     needs(blank, "nodes")
+    """TOSCA Properties view of the node template: its Node Type, picked with Ctrl+Space in a video (the chooser
+    lists the node types of the project and of the model components)."""
     node_type, source = NODES[node]
-    show(blank, f"6. Node type of {node}: {node_type} ({'TOSCA normative type' if source == 'ToscaLibrary' else 'MYRTUS'})")
-    r = blank["ss"].call(str(JY / "tosca_set_node_type.py"), node=node, node_type=node_type, timeout=120)
-    assert r["type_of_node"] == node_type, r
+    kind = "TOSCA normative type" if source == "ToscaLibrary" else "MYRTUS node type"
+    show(blank, f"6. TOSCA Properties of {node}: Node Type, Ctrl+Space, {node_type} ({kind})")
+    set_in_view(blank, blank["topology"]["path"] + [node], "Node Type", node_type, element=True)
+    r = blank["ss"].call(str(JY / "tosca_model_summary.py"))
+    typed = {n["name"]: n.get("type") for n in r["models"][0]["topologies"][0]["nodes"]}
+    assert typed.get(node) == node_type, f"{node} typed {typed.get(node)!r} in the model, not {node_type!r}"
+    blank["ss"].call("save_project", timeout=120)
+    hold(blank, 0.5)
     blank["done"].add(f"typed:{node}")
 
 
@@ -446,9 +466,13 @@ def test_08_property_from_palette(blank, prop):
     blank["done"].add(f"property:{node}")
 
 
-def set_in_view(blank, path, row, value, element=False):
-    r = ui(blank, "ui_property_view_set", view=PROPERTIES_VIEW, path=path, row=row, value=value, element=element)
+def set_in_view(blank, path, row, value, element=False, owner=None, shown=None):
+    """Set a row of the TOSCA Properties view; `shown` is what the row then reads (default: `value`)."""
+    params = {"owner": owner} if owner else {}
+    r = ui(blank, "ui_property_view_set", view=PROPERTIES_VIEW, path=path, row=row, value=value, element=element,
+           **params)
     got = dict((k, v) for k, v in r["rows_after"])
+    value = shown or value
     assert got.get(row) == value, f"{'/'.join(path)}: {row} is {got.get(row)!r}, not {value!r}\n{r['trace']}"
 
 
@@ -470,11 +494,15 @@ def test_09_relationship_in_properties_view(blank, relation):
 
 
 @pytest.mark.parametrize("prop", PROPERTIES, ids=[p[0] for p in PROPERTIES])
-def test_09_property_value_in_properties_view(blank, prop):
-    node, name, value = prop
+def test_09_property_in_properties_view(blank, prop):
+    """TOSCA Properties view of the property: its Type, the node type's property definition picked with Ctrl+Space
+    in a video (<node type>.<property>), then its value."""
+    node, name, value, defined_by = prop
     needs(blank, f"property:{node}")
-    show(blank, f"9. TOSCA Properties of {node}'s {name}: value {value}")
-    set_in_view(blank, blank["topology"]["path"] + [node, "+" + name], "Value", value)
+    show(blank, f"9. TOSCA Properties of {node}'s {name}: Type, Ctrl+Space, {defined_by}.{name}; value {value}")
+    path = blank["topology"]["path"] + [node, "+" + name]
+    set_in_view(blank, path, "Type", name, element=True, owner=defined_by, shown=PROPERTY_TYPE_SHOWN(defined_by, name))
+    set_in_view(blank, path, "Value", value)
     blank["ss"].call("save_project", timeout=120)
     hold(blank, 0.5)
     blank["done"].add(f"value:{node}")
@@ -592,7 +620,7 @@ def test_10_requirement_definition_nodes_packaged(blank, export):
 
 def test_10_property_values(blank, export):
     props = {n: p for e in export["files"].values() for n, p in e["properties"].items()}
-    for node, name, value in PROPERTIES:
+    for node, name, value, _ in PROPERTIES:
         needs(blank, f"value:{node}")
         assert (props.get(node) or {}).get(name) == value, f"{node}: properties {props.get(node)}"
 
