@@ -420,11 +420,11 @@ def test_05_node_templates_from_palette(blank):
 def test_06_type_node_template(blank, node):
     needs(blank, "nodes")
     """TOSCA Properties view of the node template: its Node Type, picked with Ctrl+Space in a video (the chooser
-    lists the node types of the project and of the model components)."""
+    lists all the node types of the project and of the model components)."""
     node_type, source = NODES[node]
     kind = "TOSCA normative type" if source == "ToscaLibrary" else "MYRTUS node type"
     show(blank, f"6. TOSCA Properties of {node}: Node Type, Ctrl+Space, {node_type} ({kind})")
-    set_in_view(blank, blank["topology"]["path"] + [node], "Node Type", node_type, element=True)
+    set_in_view(blank, blank["topology"]["path"] + [node], "Node Type", node_type, element=True, prefix="")
     r = blank["ss"].call(str(JY / "tosca_model_summary.py"))
     typed = {n["name"]: n.get("type") for n in r["models"][0]["topologies"][0]["nodes"]}
     assert typed.get(node) == node_type, f"{node} typed {typed.get(node)!r} in the model, not {node_type!r}"
@@ -466,9 +466,10 @@ def test_08_property_from_palette(blank, prop):
     blank["done"].add(f"property:{node}")
 
 
-def set_in_view(blank, path, row, value, element=False, owner=None, shown=None):
-    """Set a row of the TOSCA Properties view; `shown` is what the row then reads (default: `value`)."""
-    params = {"owner": owner} if owner else {}
+def set_in_view(blank, path, row, value, element=False, owner=None, shown=None, prefix=None):
+    """Set a row of the TOSCA Properties view; `shown` is what the row then reads (default: `value`); `prefix` is
+    typed before Ctrl+Space in a video ("": the chooser lists every element the row accepts)."""
+    params = {k: v for k, v in (("owner", owner), ("prefix", prefix)) if v is not None}
     r = ui(blank, "ui_property_view_set", view=PROPERTIES_VIEW, path=path, row=row, value=value, element=element,
            **params)
     got = dict((k, v) for k, v in r["rows_after"])
