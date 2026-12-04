@@ -14,7 +14,7 @@ next to Modelio windows already open. Steps, in order (a step is skipped when an
 5. three node templates from the diagram palette (SWT mouse events on the palette and canvas), named in place;
 6. type the node templates: MYRTUS's MyrtusEdgeDevice and MyrtusSWComponent, ToscaLibrary's Compute (through the
    module's proxy API: the UI sets the same <<MDAAssocDep>> link);
-7. two relationship templates from the palette, each dragged from its source node template to its target;
+7. two relationship templates from the palette: click the source node template, then the target;
 8. a property in two node templates, from the palette, clicked inside the node template and named in place;
 9. in the TOSCA Properties view: the relationship templates' type (and a name), the properties' values;
 10. export the CSAR (peer API): no problem reported, TOSCA.meta, valid YAML, every node template type defined, the
@@ -30,7 +30,7 @@ Demo video (Windows: ffmpeg on PATH or MAT_FFMPEG; see modelio_autotest.recordin
 launched Modelio is maximized and recorded from step 1 to the menu export, each step captioned and followed by a
 pause (TD_VIDEO_PAUSE seconds, 2.5), into <folder>/tosca-designer-blank-project.mp4. Only Modelio's windows are
 recorded. In the video, context menus, the palette, the model browser and the TOSCA Properties view are driven
-with real mouse and keyboard input (the cursor moves, menus open on screen, links are dragged, names are typed): the session must be unlocked (the test fails at once otherwise) and
+with real mouse and keyboard input (the cursor moves, menus open on screen, names are typed): the session must be unlocked (the test fails at once otherwise) and
 nobody may use the mouse or keyboard meanwhile. Modelio is kept above other windows while recording, and a click is
 refused when the cursor is not over Modelio. The Save dialog types the CSAR's full path: for a video to share, set
 TD_BLANK_DIR outside your user folder, e.g. C:/Users/Public/ToscaDesignerDemo/blank-project.
@@ -89,7 +89,7 @@ NODES = {"edge_node": ("MyrtusEdgeDevice", "MyrtusNodeTypes"), "web_server": ("C
          "app": ("MyrtusSWComponent", "MyrtusNodeTypes")}
 NODE_X = {name: 250 + 200 * k for k, name in enumerate(NODES)}      # left of each node template, in the diagram
 NODE_Y, NODE_W = 180, 110
-HEADER_DY, BODY_DY = 12, 55     # the name bar (links are dragged between them) and the inside of a node template
+HEADER_DY, BODY_DY = 12, 55     # the name bar (clicked to draw links) and the inside of a node template
 
 # relationship templates: (source, target, relationship type, name or None, requirement expected in the CSAR)
 RELATIONS = [("app", "web_server", "hostedOn", "app_host", "host"),
@@ -416,12 +416,12 @@ def _header(name):
 
 @pytest.mark.parametrize("relation", RELATIONS, ids=[f"{r[0]}-{r[1]}" for r in RELATIONS])
 def test_07_relationship_from_palette(blank, relation):
-    """Palette: Relationship Template, dragged (mouse down, move, mouse up) from the source node template's name bar
-    to the target's: a <<TRelationshipTemplate>> association, drawn between them."""
+    """Palette: Relationship Template, then a click on the source node template's name bar and one on the target's
+    (Modelio's link tools take two clicks, not a drag): a <<TRelationshipTemplate>> association, drawn between them."""
     needs(blank, "nodes")
     source, target = relation[:2]
-    show(blank, f"7. Palette: Relationship Template, dragged from {source} to {target}")
-    r = palette(blank, RELATIONSHIP_TOOL, at=_header(source), drag_to=_header(target))
+    show(blank, f"7. Palette: Relationship Template, click {source}, then {target}")
+    r = palette(blank, RELATIONSHIP_TOOL, at=_header(source), to=_header(target))
     # GEF draws the link as one of its ends, so from/to may be reversed: the export checks the direction
     links = [sorted([d["from"], d["to"]]) for d in r["new_drawn"] if d.get("link") and "from" in d]
     assert links == [sorted([source, target])], f"palette {r['active_tool']}: drew {r['new_drawn']}\n{r['trace']}"

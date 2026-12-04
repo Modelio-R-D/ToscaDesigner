@@ -86,7 +86,7 @@ are not touched:
    TOSCA model in the model browser;
 5. three node templates from the diagram palette, named in place (SWT mouse events);
 6. type the node templates: MYRTUS's `MyrtusEdgeDevice` and `MyrtusSWComponent`, ToscaLibrary's `Compute`;
-7. two relationship templates from the palette, dragged from the source node template to the target;
+7. two relationship templates from the palette: click the source node template, then the target;
 8. a property in two node templates from the palette (`docker_image`, `protocol`), named in place;
 9. in the TOSCA Properties view: the relationships' type and name, the properties' values;
 10. export the CSAR (`exportCsar`): no problem reported, valid YAML, every node template type declared in the
