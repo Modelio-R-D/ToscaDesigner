@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.modelio.api.modelio.model.IModelingSession;
+import org.modelio.metamodel.uml.infrastructure.ModelElement;
 import org.modelio.metamodel.uml.infrastructure.ModelTree;
 import org.modelio.metamodel.uml.statik.Class;
 import org.modelio.vcore.smkernel.mapi.MObject;
@@ -82,9 +83,35 @@ public final class NodeTypeResolver {
     }
 
     /**
+     * Qualified names of the node types that the requirement definitions of {@code nodeType} name in
+     * {@code node:} (e.g. eu.myrtus.MyrtusCompute for the host requirement of eu.myrtus.MyrtusSWComponent),
+     * normative tosca.* types excluded. The CSAR must import and package them: a parser resolves them.
+     */
+    public static List<String> requirementNodeTypes(Class nodeType) {
+        List<String> result = new ArrayList<>();
+        for (MObject holder : nodeType.getCompositionChildren()) {
+            if (!(holder instanceof ModelElement)
+                    || !((ModelElement) holder).isStereotyped("ToscaDesigner", "TRequirementDefinitionType")) {
+                continue;
+            }
+            for (MObject child : holder.getCompositionChildren()) {
+                if (child instanceof ModelElement
+                        && ((ModelElement) child).isStereotyped("ToscaDesigner", "TRequirementDefinition")) {
+                    String node = PropertyResolver.resolveProperty((ModelElement) child, "node");
+                    if (!isNormative(node) && !result.contains(node.trim())) {
+                        result.add(node.trim());
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    /**
      * Node types that the node types and topology templates directly owned by {@code toscaModel} depend on
-     * but that are defined elsewhere (e.g. in a model component): parents ({@code derivedFrom}) and node
-     * template types, followed transitively. Normative tosca.* types are excluded.
+     * but that are defined elsewhere (e.g. in a model component): parents ({@code derivedFrom}), node types
+     * named by requirement definitions ({@code node:}) and node template types, followed transitively.
+     * Normative tosca.* types are excluded.
      */
     public static List<Class> externalDependencies(ModelTree toscaModel) {
         NodeTypeChecker nodeTypeChecker = new NodeTypeChecker();
@@ -95,6 +122,7 @@ public final class NodeTypeResolver {
             if (nodeTypeChecker.isTypeOf(child)) {
                 owned.add(qualifiedName((Class) child));
                 pending.add(Objects2.nullToEmpty(PropertyResolver.resolveProperty((Class) child, "derivedFrom")));
+                pending.addAll(requirementNodeTypes((Class) child));
             } else if (topologyChecker.isTypeOf(child)) {
                 for (TNodeTemplate template : nodeTemplates(child)) {
                     TNodeType type = template.getNodeType();
@@ -116,6 +144,7 @@ public final class NodeTypeResolver {
             if (type != null) {
                 result.add(type);
                 pending.add(Objects2.nullToEmpty(PropertyResolver.resolveProperty(type, "derivedFrom")));
+                pending.addAll(requirementNodeTypes(type));
             }
         }
         return result;

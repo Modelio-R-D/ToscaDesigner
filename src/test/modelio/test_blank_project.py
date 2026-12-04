@@ -16,7 +16,8 @@ next to Modelio windows already open. Steps, in order (a step is skipped when an
    module's proxy API: the UI sets the same <<MDAAssocDep>> link);
 7. two relationship templates from the palette: click the source node template, then the target;
 8. a property in two node templates, from the palette, clicked inside the node template and named in place;
-9. in the TOSCA Properties view: the relationship templates' type (and a name), the properties' values;
+9. in the TOSCA Properties view: the relationship templates' type (and a name), the properties' values; then
+   (proxy API) a modelled requirement on the named relationship template, as models imported from Winery have;
 10. export the CSAR (peer API): no problem reported, TOSCA.meta, valid YAML, every node template type defined, the
    relationships as requirements of their source node template, the property values; then export it like a user
    (Windows): right-click the TOSCA model > TOSCA Designer > Export, answer the Save dialog, and get "Success";
@@ -94,6 +95,8 @@ HEADER_DY, BODY_DY = 12, 55     # the name bar (clicked to draw links) and the i
 # relationship templates: (source, target, relationship type, name or None, requirement expected in the CSAR)
 RELATIONS = [("app", "web_server", "hostedOn", "app_host", "host"),
              ("edge_node", "web_server", "connectsTo", None, None)]
+# the relationship template that also gets a modelled requirement (TRequirement), as in Winery-imported models
+MODELLED = RELATIONS[0]
 # properties of the node types, created in a node template and given a value: (node template, property, value)
 PROPERTIES = [("app", "docker_image", "myrtus/app:1.0"), ("edge_node", "protocol", "MQTT")]
 
@@ -477,6 +480,17 @@ def test_09_property_value_in_properties_view(blank, prop):
     blank["done"].add(f"value:{node}")
 
 
+def test_09_modelled_requirement(blank):
+    """The source of the named relationship template also gets a modelled requirement (TRequirement) naming the
+    same target and relationship template: the export must write that link once, not once per source."""
+    source, target, _, name, requirement = MODELLED
+    needs(blank, f"relation-set:{source}")
+    blank["ss"].call(str(JY / "tosca_add_requirement.py"), source=source, target=target, relationship=name,
+                     requirement=requirement)
+    blank["ss"].call("save_project", timeout=120)
+    blank["done"].add("modelled-requirement")
+
+
 @pytest.fixture(scope="module")
 def export(blank):
     needs(blank, "nodes")
@@ -558,6 +572,22 @@ def test_10_relationships_as_requirements(blank, export):
         else:
             assert rel_type.lower() in relationship.lower(), f"{source} -> {target}: relationship {relationship!r}"
     assert set(rels) == {r[3] for r in RELATIONS if r[3]}, f"relationship_templates: {rels}"
+
+
+def test_10_requirement_definition_nodes_packaged(blank, export):
+    """Requirement definitions name their node type (node:), and the CSAR declares every node type named so: a
+    parser resolves them (coenvl/tosca-parser, likely MIRTO's, fails on a requirement definition without node:
+    whose capability no node type offers)."""
+    needs(blank, "typed:app")
+    declared = {t for e in export["files"].values() for t in e["node_types"]}
+    with zipfile.ZipFile(export["file"]) as z:
+        text = {n: z.read(n).decode("utf-8") for n in z.namelist() if n.endswith(".tosca")}
+    sw = [t for n, t in text.items() if re.search(r"^  eu\.myrtus\.MyrtusSWComponent:", t, re.M)]
+    assert sw and "node: eu.myrtus.MyrtusCompute" in sw[0], "MyrtusSWComponent's host requirement has no node:"
+    named = {m for n, t in text.items() if "node_types:" in t
+             for m in re.findall(r"^\s+node: (\S+)$", t, re.M)}
+    missing = sorted(m for m in named if m not in declared and not m.startswith("tosca."))
+    assert not missing, f"node types named by requirement definitions but not in the CSAR: {missing}"
 
 
 def test_10_property_values(blank, export):

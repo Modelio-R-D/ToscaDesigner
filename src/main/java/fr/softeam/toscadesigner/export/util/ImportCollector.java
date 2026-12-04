@@ -37,12 +37,14 @@ public final class ImportCollector {
             // parent's namespace, which may differ from this type's (e.g. eu.myrtus from a RAMC).
             String derivedFromValue = PropertyResolver.resolveProperty(context, "derivedFrom");
             if (!NodeTypeResolver.isNormative(derivedFromValue)) {
-                String parentName = derivedFromValue.trim();
-                // the file the parent is packaged in (CsarFileGenerator names it after the element)
-                Class parent = NodeTypeResolver.allNodeTypes().get(parentName);
-                String file = parent != null ? ToscaNames.fileName(parent)
-                        : ToscaNames.fileName(NodeTypeResolver.localNameOf(parentName));
-                imports.add(new Import(file, NodeTypeResolver.namespaceOf(parentName), "MYRTUS-"));
+                imports.add(importOf(derivedFromValue.trim()));
+            }
+            // node types named by requirement definitions (node:), except this type itself
+            String self = NodeTypeResolver.qualifiedName((Class) context);
+            for (String node : NodeTypeResolver.requirementNodeTypes((Class) context)) {
+                if (!node.equals(self)) {
+                    imports.add(importOf(node));
+                }
             }
         } else if (new TopologyTemplateChecker().isTypeOf(context)) {
             // node templates of the topology and of its groups; normative types (tosca.*) need no import
@@ -56,6 +58,15 @@ public final class ImportCollector {
         }
 
         return imports;
+    }
+
+    /** Import of the node type with this qualified name, from the file it is packaged in. */
+    private static Import importOf(String qualifiedName) {
+        // the file the type is packaged in (CsarFileGenerator names it after the element)
+        Class type = NodeTypeResolver.allNodeTypes().get(qualifiedName);
+        String file = type != null ? ToscaNames.fileName(type)
+                : ToscaNames.fileName(NodeTypeResolver.localNameOf(qualifiedName));
+        return new Import(file, NodeTypeResolver.namespaceOf(qualifiedName), "MYRTUS-");
     }
 
     /**

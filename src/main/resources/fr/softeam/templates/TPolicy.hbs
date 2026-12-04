@@ -1,21 +1,21 @@
-{{{yamlKey name}}}:
-  type: {{{yamlName (getProperty this "type")}}}
+- {{{yamlKey name}}}:
+    type: {{{yamlName (getProperty this "type")}}}
 {{#if (getProperty this "description")}}
-  description: {{{formatYamlValue (getProperty this "description")}}}
+    description: {{{formatYamlValue (getProperty this "description")}}}
 {{/if}}
 {{#unless (noStereotypeApplications this "Metadata")}}
-  metadata:
+    metadata:
 {{#each ../ownedAttribute}}{{#extension}}{{#eq name "Metadata"}}
-    {{{yamlKey ../name}}}: {{{formatYamlQuoted ../value}}}
+      {{{yamlKey ../name}}}: {{{formatYamlQuoted ../value}}}
 {{/eq}}{{/extension}}{{/each}}{{/unless}}
 {{#unless (noStereotypeApplications this "TPropertyDef")}}
-  properties:
+    properties:
 {{#each ../ownedAttribute}}{{#extension}}{{#eq name "TPropertyDef"}}
-    {{{yamlKey ../name}}}: {{{formatYamlQuoted ../value}}}
+      {{{yamlKey ../name}}}: {{{formatYamlQuoted ../value}}}
 {{/eq}}{{/extension}}{{/each}}{{/unless}}
-  targets: [{{ getProperty this "policyTargets" }}]
+    targets: [{{ getProperty this "policyTargets" }}]
 {{#unless (noStereotypeApplications this "Trigger")}}
-  triggers:
+    triggers:
 {{#each ../ownedElement}}{{#extension}}{{#eq name "Trigger"}}
-    {{> (lookup this.name) ../this}}
+      {{> (lookup this.name) ../this}}
 {{/eq}}{{/extension}}{{/each}}{{/unless}}

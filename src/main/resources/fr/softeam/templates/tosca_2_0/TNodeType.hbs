@@ -32,6 +32,9 @@ node_types:
     {{#each ownedElement}}{{#extension}}{{#eq name "TRequirementDefinitionType"}}{{#each ../ownedElement}}{{#extension}}{{#eq name "TRequirementDefinition"}}
       - {{{yamlKey ../name}}}:
           capability: {{{yamlName (getProperty ../this "capability")}}}
+{{#if (getProperty ../this "node")}}
+          node: {{{yamlName (getProperty ../this "node")}}}
+{{/if}}
           relationship: {{{yamlName (getProperty ../this "relationshipType")}}}
           count_range: {{{occurrences (getProperty ../this "lowerBound") (getProperty ../this "upperBound") "1"}}}
     {{/eq}}{{/extension}}{{/each}}{{/eq}}{{/extension}}{{/each}}

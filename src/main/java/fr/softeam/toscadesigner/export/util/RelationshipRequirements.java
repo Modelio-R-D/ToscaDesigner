@@ -44,18 +44,22 @@ public final class RelationshipRequirements {
     /**
      * One entry per relationship template drawn from {@code nodeTemplate}: {@code name} (requirement name),
      * {@code node} (target node template) and, when known, {@code relationship} (the relationship template's
-     * name, or its type when it has no name).
+     * name, or its type when it has no name). A relationship template that a modelled requirement of the node
+     * template already references (TRequirement with that relationship and target) is left out: it is exported
+     * by that requirement, and writing it twice would connect the two node templates twice.
      */
     public static List<Map<String, String>> of(ModelElement nodeTemplate) {
         List<Map<String, String>> out = new ArrayList<>();
         if (!(nodeTemplate instanceof Classifier)) {
             return out;
         }
+        Set<String> modelled = modelledRequirements(nodeTemplate);
         for (AssociationEnd end : ((Classifier) nodeTemplate).getOwnedEnd()) {
             Association association = end.getAssociation();
             Classifier target = end.getTarget();
             if (association == null || target == null || target.equals(nodeTemplate)
-                    || !association.isStereotyped(MODULE, "TRelationshipTemplate")) {
+                    || !association.isStereotyped(MODULE, "TRelationshipTemplate")
+                    || modelled.contains(key(target.getName(), association.getName()))) {
                 continue;
             }
             String type = PropertyResolver.resolveProperty(association, "type");
@@ -91,6 +95,27 @@ public final class RelationshipRequirements {
             }
         }
         return new ArrayList<>(out);
+    }
+
+    /** "node|relationship" of each modelled requirement (TRequirement) of the node template. */
+    private static Set<String> modelledRequirements(ModelElement nodeTemplate) {
+        Set<String> keys = new HashSet<>();
+        for (MObject holder : nodeTemplate.getCompositionChildren()) {
+            if (!(holder instanceof ModelElement) || !((ModelElement) holder).isStereotyped(MODULE, "RequirementsType")) {
+                continue;
+            }
+            for (MObject child : holder.getCompositionChildren()) {
+                if (child instanceof ModelElement && ((ModelElement) child).isStereotyped(MODULE, "TRequirement")) {
+                    keys.add(key(PropertyResolver.resolveProperty((ModelElement) child, "node"),
+                            PropertyResolver.resolveProperty((ModelElement) child, "relationship")));
+                }
+            }
+        }
+        return keys;
+    }
+
+    private static String key(String node, String relationship) {
+        return (node == null ? "" : node) + "|" + (relationship == null ? "" : relationship);
     }
 
     /** Whether the node template has requirements to export: modelled ones or drawn relationship templates. */
