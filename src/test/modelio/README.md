@@ -79,21 +79,26 @@ are not touched:
 
 1. create a blank project, like File > New project (ModelioAutoTest's `new_project` recipe: a copy of a 5.4
    project that has ScriptServer serves as a throwaway bootstrap);
-2. install the module built here (`target/ToscaDesigner_*.jmdac`): it starts and deploys ToscaLibrary;
+2. install the module built here (`target/ToscaDesigner_*.jmdac`): it starts and deploys its two model
+   components, ToscaLibrary and MyrtusNodeTypes;
 3. right-click the root package > TOSCA Designer > TOSCA Model;
-4. right-click the new package > TOSCA Designer > Topology Template > Topology Template Diagram;
+4. right-click the new package > TOSCA Designer > Topology Template > Topology Template Diagram, and expand the
+   TOSCA model in the model browser;
 5. three node templates from the diagram palette, named in place (SWT mouse events);
-6. deploy the MyrtusNodeTypes model component;
-7. type the node templates: ToscaLibrary's `Compute`, MYRTUS's `MyrtusEdgeDevice` and `MyrtusSWComponent`;
-8. export the CSAR (`exportCsar`): no problem reported, valid YAML, and every node template type declared in the
-   CSAR or a TOSCA normative type;
-9. close Modelio, saving, and reopen the project: the module starts and the model is unchanged.
+6. type the node templates: MYRTUS's `MyrtusEdgeDevice` and `MyrtusSWComponent`, ToscaLibrary's `Compute`;
+7. two relationship templates from the palette, dragged from the source node template to the target;
+8. a property in two node templates from the palette (`docker_image`, `protocol`), named in place;
+9. in the TOSCA Properties view: the relationships' type and name, the properties' values;
+10. export the CSAR (`exportCsar`): no problem reported, valid YAML, every node template type declared in the
+   CSAR or a TOSCA normative type, the relationships as requirements of their source node template, the property
+   values; then the same export from the context menu, answering the Save dialog;
+11. close Modelio, saving, and reopen the project: the module starts and the model is unchanged.
 
 ```sh
 MAT_CONFIG=<config with [ui] swtbot_lib> pytest src/test/modelio/test_blank_project.py -v    # about 4 min
 ```
 
-It finds Modelio 5.4, a seed project, ScriptServer, the module and the `.ramc` by itself; the module docstring
+It finds Modelio 5.4, a seed project, ScriptServer and the module by itself; the module docstring
 lists the `TD_*` variables that override them (port: `TD_BLANK_PORT`, default 9333). The project, the Modelio
 logs and the CSAR stay in `%LOCALAPPDATA%/ToscaDesignerTests/blank-project/` until the next run.
 `TD_KEEP_OPEN=1` leaves Modelio open on the result.

@@ -32,13 +32,13 @@ topology_template:
     {{> TGroup group}}
   {{/eq}}{{/extension}}{{/ownedElement}}
 {{/unless}}
-{{#unless (noStereotypeApplications this "TRelationshipTemplateEnd")}}
+{{#if (namedRelationshipTemplates this)}}
   relationship_templates:
-  {{#ownedElement}}{{#targetingEnd}}{{#association as |association|}}{{#extension as |extension|}}{{#eq extension.name "TRelationshipTemplate"}}
-    {{{yamlKey association.name}}}:
-      type: {{{yamlName (getProperty association "type")}}}
-  {{/eq}}{{/extension}}{{/association}}{{/targetingEnd}}{{/ownedElement}}
-{{/unless}}
+{{#each (namedRelationshipTemplates this)}}
+    {{{yamlKey name}}}:
+      type: {{{yamlName (getProperty this "type")}}}
+{{/each}}
+{{/if}}
 {{#unless (noStereotypeApplications this "PoliciesType")}}
   policies:
   {{#ownedElement}}{{#extension}}{{#eq name "PoliciesType"}}

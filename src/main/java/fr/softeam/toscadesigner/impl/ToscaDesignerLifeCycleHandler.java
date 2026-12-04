@@ -14,11 +14,13 @@ import org.modelio.vbasic.version.Version;
 
 @objid ("365c000d-ee50-4570-a858-4916436eefa8")
 public class ToscaDesignerLifeCycleHandler extends DefaultModuleLifeCycleHandler {
+    /**
+     * Model components shipped in res/ramc/<name>.ramc and deployed when the module starts, in this order, with the
+     * oldest version that is kept when already deployed: ToscaLibrary (TOSCA normative types) and MyrtusNodeTypes
+     * (the MYRTUS cloud-fog-edge node types).
+     */
     @objid ("b939d73f-d878-40c1-825b-ae7f77d28f04")
-    private String _ramcVersion = "0.0.01";
-
-    @objid ("4425dd59-664e-4147-82d4-0a71e1d42ff3")
-    private String _toscaLibrary = "ToscaLibrary";
+    private static final String[][] BUNDLED_RAMCS = { { "ToscaLibrary", "0.0.01" }, { "MyrtusNodeTypes", "2.0.00" } };
 
     @objid ("76af05c6-475e-42b7-b1bc-d7b9921a5dc1")
     public  ToscaDesignerLifeCycleHandler(final ToscaDesignerModule module) {
@@ -75,26 +77,30 @@ public class ToscaDesignerLifeCycleHandler extends DefaultModuleLifeCycleHandler
     @objid ("579b391d-2d31-4ba5-b5f4-ed5984e7df7d")
     private void installRamc() {
         Path mdaplugsPath = this.module.getModuleContext().getConfiguration().getModuleResourcesPath();
-
         final IModelComponentService modelComponentService = ToscaDesignerModule.getInstance().getModuleContext()
                 .getModelioServices().getModelComponentService();
-        for (IModelComponentDescriptor mc : modelComponentService.getModelComponents()) {
-            if (mc.getName().equals(_toscaLibrary)) {
-                if (new Version(mc.getVersion()).isOlderThan(new Version(this._ramcVersion))) {
-                    modelComponentService.deployModelComponent(new File(mdaplugsPath
-                            .resolve("res" + File.separator + "ramc" + File.separator + _toscaLibrary + ".ramc")
-                            .toString()), new NullProgressMonitor());
-                } else {
-                    // Ramc already deployed...
-                    return;
+        for (String[] bundled : BUNDLED_RAMCS) {
+            String name = bundled[0];
+            Version minimum = new Version(bundled[1]);
+            boolean deployed = false;
+            for (IModelComponentDescriptor mc : modelComponentService.getModelComponents()) {
+                if (mc.getName().equals(name) && !new Version(mc.getVersion()).isOlderThan(minimum)) {
+                    deployed = true;
+                    break;
                 }
             }
+            if (deployed) {
+                continue;
+            }
+            File ramc = mdaplugsPath.resolve("res" + File.separator + "ramc" + File.separator + name + ".ramc").toFile();
+            try {
+                modelComponentService.deployModelComponent(ramc, new NullProgressMonitor());
+            } catch (RuntimeException e) {
+                // one component that fails to deploy must not stop the module nor the other components
+                ToscaDesignerModule.getInstance().getModuleContext().getLogService()
+                        .error("Could not deploy " + ramc + ": " + e);
+            }
         }
-
-        // No ramc found, deploy it
-        modelComponentService.deployModelComponent(new File(mdaplugsPath
-                .resolve("res" + File.separator + "ramc" + File.separator + _toscaLibrary + ".ramc").toString()),
-                new NullProgressMonitor());
     }
 
 }

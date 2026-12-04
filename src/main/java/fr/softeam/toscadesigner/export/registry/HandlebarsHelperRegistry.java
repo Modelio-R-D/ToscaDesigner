@@ -18,6 +18,7 @@ import fr.softeam.toscadesigner.export.ToscaVersion;
 import fr.softeam.toscadesigner.export.util.ExportSettings;
 import fr.softeam.toscadesigner.export.util.ImportCollector;
 import fr.softeam.toscadesigner.export.util.PropertyResolver;
+import fr.softeam.toscadesigner.export.util.RelationshipRequirements;
 import fr.softeam.toscadesigner.export.util.StereotypeHelper;
 import fr.softeam.toscadesigner.export.util.TemplateClassifier;
 import fr.softeam.toscadesigner.export.util.TemplateConstants;
@@ -146,6 +147,13 @@ public final class HandlebarsHelperRegistry {
     private void registerTemplateHelpers(Handlebars handlebars) {
         handlebars.registerHelper("nodeTypeLocalName",
                 (Object candidate, Options options) -> classifier.nodeTypeLocalName(candidate));
+        // {{#each (relationshipRequirements this)}}: requirements from the relationship templates drawn from a node
+        handlebars.registerHelper("relationshipRequirements",
+                (ModelElement context, Options options) -> RelationshipRequirements.of(context));
+        handlebars.registerHelper("namedRelationshipTemplates",
+                (ModelElement context, Options options) -> RelationshipRequirements.namedTemplates(context));
+        handlebars.registerHelper("hasRequirements",
+                (ModelElement context, Options options) -> RelationshipRequirements.hasRequirements(context));
     }
 
     private void registerYamlHelpers(Handlebars handlebars) {

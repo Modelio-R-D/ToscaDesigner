@@ -61,7 +61,8 @@ How to use:
 1. Create a dedicated UML project with TOSCA Designer 0.6.00 or later (ToscaLibrary is deployed by the module).
 2. Run the script from Modelio's script runner, or through ScriptServer.
 3. Save the project, then package the `MyrtusNodeTypes` artifact as a model component (`.ramc`).
-4. Deploy the `.ramc` in the projects that need the MYRTUS types.
+4. Copy the `.ramc` to `src/main/conf/res/ramc/MyrtusNodeTypes.ramc` and update its version in
+   `ToscaDesignerLifeCycleHandler.BUNDLED_RAMCS`: the module deploys it in every project where it starts.
 
 Notes:
 - Property constraints (`valid_values`, `in_range`, `greater_or_equal`) are written into the property

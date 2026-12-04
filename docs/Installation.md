@@ -9,10 +9,9 @@ follow [Your first topology](Usage.md#your-first-topology) to build a model and 
 | --- | --- |
 | Modelio Open Source 5.4.1 | Windows: [Modelio-Open-Source-5.4.1_64.exe](https://github.com/ModelioOpenSource/Modelio/releases/download/v5.4.1/Modelio-Open-Source-5.4.1_64.exe)<br>Debian, Ubuntu: [modelio-open-source-5.4.1_amd64.deb](https://github.com/ModelioOpenSource/Modelio/releases/download/v5.4.1/modelio-open-source-5.4.1_amd64.deb)<br>Red Hat 8: [modelio-open-source-5.4.1.el8.x86_64.rpm](https://github.com/ModelioOpenSource/Modelio/releases/download/v5.4.1/modelio-open-source-5.4.1.el8.x86_64.rpm)<br>All files: [Modelio 5.4.1 release page](https://github.com/ModelioOpenSource/Modelio/releases/tag/v5.4.1) |
 | TOSCA Designer module | [ToscaDesigner_0.6.01.jmdac](https://github.com/Modelio-R-D/ToscaDesigner/releases/download/v0.6.1/ToscaDesigner_0.6.01.jmdac)<br>Newer versions: [latest release](https://github.com/Modelio-R-D/ToscaDesigner/releases/latest) |
-| MYRTUS node types (optional) | [MyrtusNodeTypes_2.0.00.ramc](https://github.com/Modelio-R-D/ToscaDesigner/releases/download/v0.6.1/MyrtusNodeTypes_2.0.00.ramc), described in [MYRTUS TOSCA node types](TOSCA-Node-Types.md) |
 
 Modelio comes with its own Java runtime: you do not need to install Java to use TOSCA Designer (only to build it,
-see [Development](Development.md)). The MYRTUS node types need TOSCA Designer 0.6 or later.
+see [Development](Development.md)). The module includes the MYRTUS node types: there is nothing else to download.
 
 ## Step 1: Install Modelio 5.4.1
 
@@ -57,18 +56,15 @@ You do this once per project.
 
    ![The Deploy modules dialog with ToscaDesigner selected](images/install-7.png)
 
-The module starts and adds the **ToscaLibrary** model component to the project: the TOSCA normative types
-(`Compute`, `SoftwareComponent`, ...) and relationship types (`hostedOn`, `connectsTo`, ...).
+The module starts and adds two model components to the project:
 
-## Step 4 (optional): Add the MYRTUS node types
+- **ToscaLibrary**: the TOSCA normative types (`Compute`, `SoftwareComponent`, ...) and relationship types
+  (`hostedOn`, `connectsTo`, ...);
+- **MyrtusNodeTypes**: the MYRTUS cloud-fog-edge node types (`MyrtusCompute`, `MyrtusEdgeDevice`, ...), described
+  in [MYRTUS TOSCA node types](TOSCA-Node-Types.md). They appear in the model browser, under `eu.myrtus`.
 
-To use the MYRTUS cloud-fog-edge node types (`MyrtusCompute`, `MyrtusEdgeDevice`, ...):
-
-1. Open **Configuration > Libraries...**.
-2. In the **Local libraries** section, click **Add from local file...** and select
-   [`MyrtusNodeTypes_<version>.ramc`](#downloads).
-
-The types appear in the model browser, under `eu.myrtus`.
+Versions before 0.6.01 did not include the MYRTUS node types. In a project that already has an older
+`MyrtusNodeTypes` model component, the module installs its own when it starts.
 
 ## Upgrading
 

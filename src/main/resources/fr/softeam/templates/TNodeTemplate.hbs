@@ -10,12 +10,19 @@
     {{{yamlKey ../name}}}: {{{formatYamlQuoted ../value}}}
 {{/eq}}{{/extension}}{{/each}}
 {{/unless}}
-{{#unless (noStereotypeApplications this "RequirementsType")}}
+{{#if (hasRequirements this)}}
   requirements:
     {{#each ../ownedElement}}{{#extension}}{{#eq name "RequirementsType"}}{{#each ../ownedElement}}{{#extension}}{{#eq name "TRequirement"}}
     {{> (lookup this.name) ../this}}
     {{/eq}}{{/extension}}{{/each}}{{/eq}}{{/extension}}{{/each}}
-{{/unless}}
+{{#each (relationshipRequirements this)}}
+    - {{{yamlKey name}}}:
+        node: {{{yamlKey node}}}
+{{#if relationship}}
+        relationship: {{{yamlName relationship}}}
+{{/if}}
+{{/each}}
+{{/if}}
 {{#unless (noStereotypeApplications this "TDeploymentArtifacts")}}
   artifacts:
 {{#each ../ownedElement}}{{#extension}}{{#eq name "TDeploymentArtifacts"}}{{#each ../ownedElement}}{{#extension}}{{#eq name "TDeploymentArtifact"}}

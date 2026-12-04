@@ -3,8 +3,8 @@
 This page starts with a step-by-step tutorial: a small topology, from an empty project to a CSAR file. The sections
 after it are reference: exports, the TOSCA version, the topology audit.
 
-Before you start, install Modelio and TOSCA Designer, and add the MYRTUS node types to your project: see
-[Installation](Installation.md), steps 1 to 4.
+Before you start, install Modelio and TOSCA Designer in your project: see [Installation](Installation.md),
+steps 1 to 3. TOSCA Designer brings the TOSCA normative types and the MYRTUS node types.
 
 ## Your first topology
 
@@ -141,7 +141,7 @@ A rule only fires on data the model gives: a topology without hardware details g
 - No **TOSCA Designer** entry in the context menu: check in **Configuration > Modules...** that the module is
   installed in the project and started. The **Topology Template** and **Export** entries only appear on a TOSCA
   model package (created in step 1), not on an ordinary package.
-- `MyrtusCompute` and the other MYRTUS types cannot be chosen as node type: add the MYRTUS node types to the
-  project ([Installation](Installation.md), step 4).
+- `MyrtusCompute` and the other MYRTUS types cannot be chosen as node type: the project has a TOSCA Designer
+  older than 0.6.01, which did not include them. Update the module ([Installation](Installation.md#upgrading)).
 - **CSAR file generated with problems**: the message names the file and the line. The most frequent cause is two
   elements with the same name in one topology.
