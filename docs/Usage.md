@@ -126,7 +126,7 @@ The Lakeside Labs DSE export is not affected by this setting.
 
 ## Auditing a Topology
 
-Right-click a TOSCA model and choose **Audit topology** to check its topologies for architectural risks before deployment. TOSCA Designer generates the CSAR in memory, runs the audit and opens an HTML report in your browser. Nothing to configure, and the model is not changed.
+Right-click a TOSCA model and choose **Audit topology** to check its topologies for architectural risks before deployment. TOSCA Designer exports the model to a temporary CSAR (the same content as **Export**), reads the YAML of each topology in it, runs the audit and opens an HTML report in your browser; the temporary CSAR is then deleted. The audit works on any TOSCA model, needs no YAML file of yours and no Python, has nothing to configure, and does not change the model.
 
 The 21 rules come from [tosca_audit.py](https://github.com/Modelio-R-D/TOSCA-continuum-governance) by Alessandra Bagnato. They cover CPU architectures (for example a 32-bit ARM node in a K3s cluster), memory (nodes under 1 GiB), accelerators (a single NPU for the whole continuum), orchestration (a K3s cluster without a server node), redundancy and scaling policies. The audit reads:
 
