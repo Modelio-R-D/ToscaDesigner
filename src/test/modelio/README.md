@@ -110,6 +110,8 @@ the French interface. Native Windows dialogs, such as Save as, keep the language
 and the palette are driven with real mouse and keyboard input, so the menus are seen opening: unlock the session and
 leave the mouse and keyboard alone while it runs (about 5 min). Set `TD_BLANK_DIR` outside your user folder (e.g.
 `C:/Users/Public/ToscaDesignerDemo/blank-project`): the Save dialog shows the CSAR's path.
+The published version (MYRTUS branding, narration) is made from that recording with the scripts in
+[video/](video/README.md).
 
 Known bug, marked `xfail`: a node template typed with a ToscaLibrary type exports as `type: .Compute` (expected
 `tosca.nodes.Compute`), and the CSAR re-declares the type as `nodes.Compute`, with empty capability and

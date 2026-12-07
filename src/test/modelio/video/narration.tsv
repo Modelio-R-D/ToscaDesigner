@@ -1,0 +1,18 @@
+0.4	8.1	Tosca Designer for Modelio, starting from a blank project.
+8.6	27.1	We install the Tosca Designer module. It brings the Tosca normative types, and the Myrtus node types, out of the box.
+27.6	46.0	Right-click the root package, then Tosca Designer, Tosca Model. This creates the Tosca model package, and opens its diagram.
+46.5	67.6	On the Tosca model, choose Tosca Designer, Topology Template. The topology diagram opens, and the model browser shows the new elements.
+68.1	97.3	From the palette, we place three node templates: an edge node, a web server, and an application.
+97.8	113.0	In the Tosca Properties view, each node template gets its node type. Control and space lists all the node types. Here, Myrtus Edge Device.
+113.5	128.9	The web server is a Tosca normative Compute node.
+129.4	145.1	And the application is a Myrtus software component.
+145.6	164.5	A relationship takes two clicks: the source, then the target. First from the application to the web server, then from the edge node.
+165.0	184.1	Then, the properties that their types define: a docker image for the application, and a protocol for the edge node.
+184.6	210.8	In the same view, we set the type of each relationship. Control and space lists the matching types: here, hosted on. This relationship is also named: app host.
+211.3	228.3	The second relationship connects the edge node to the web server.
+228.8	255.9	Each property gets as its type the property defined by its node type: docker image, from Myrtus software component. Then, its value.
+256.4	282.5	Two node types define a protocol. We pick the one from Myrtus Edge Device, and set the value: M Q T T.
+283.0	296.9	A requirement can also be modelled explicitly. From the palette, we add a Requirements box to the application, then a requirement inside it. The box lists its content.
+297.4	340.7	In the Tosca Properties view, we name it host. Control and space lists the node templates: it targets the web server, through the app host relationship.
+341.2	360.6	Finally, we export the model as a cloud service archive. Each relationship becomes a requirement of its source node, and the export reports no problem.
+361.1	367.6	The archive holds the topology, and every type it uses.
