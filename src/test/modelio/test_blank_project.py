@@ -18,7 +18,10 @@ next to Modelio windows already open. Steps, in order (a step is skipped when an
 8. a property in two node templates, from the palette, clicked inside the node template and named in place;
 9. in the TOSCA Properties view: the relationship templates' type (and a name); each property's Type, the node
    type's property definition (MyrtusSWComponent.docker_image, MyrtusEdgeDevice.protocol), and its value; then
-   (proxy API) a modelled requirement on the named relationship template, as models imported from Winery have;
+   a modelled requirement on the named relationship template, as hand-made and Winery-imported models have:
+   palette Requirements clicked in the source node template, Requirement clicked in that box and named, its Node
+   and Relationship set in the TOSCA Properties view; the box lists it ("+host": the palette tool shows a
+   container's content as a list);
 10. export the CSAR (peer API): no problem reported, TOSCA.meta, valid YAML, every node template type defined, the
    relationships as requirements of their source node template, the property values; then export it like a user
    (Windows): right-click the TOSCA model > TOSCA Designer > Export, answer the Save dialog, and get "Success";
@@ -80,6 +83,9 @@ TOPOLOGY_DIAGRAM = ("Topology Template Diagram", "Diagramme de Modèle de Topolo
 NODE_TEMPLATE_TOOL = ("NodeTemplate", "Modèle de Nœud")
 RELATIONSHIP_TOOL = ("RelationshipTemplate", "Modèle de Relation")
 PROPERTY_TOOL = ("Property (Node Template)", "Propriété (Modèle de Nœud)")
+REQUIREMENTS_TOOL = ("Requirements (Node Template)", "Exigences (Modèle de Nœud)")
+REQUIREMENT_TOOL = ("Requirement (Node Template)", "Exigence (Modèle de Nœud)")
+REQUIREMENTS_BOX = "Requirements"     # the name the palette gives the container
 PROPERTIES_VIEW = "TOSCA Properties"
 UNNAMED_END = "+<"
 PROPERTY_TYPE_SHOWN = lambda owner, name: name    # how the Type row of a property reads once set                  # a relationship's end in the model browser: "+<no name>" / "+<pas de nom>"
@@ -92,8 +98,8 @@ VIDEO_NAME = "tosca-designer-blank-project"
 # app: a MyrtusNodeTypes type with requirements (host, accelerator), whose links lost their role tags in the RAMC
 NODES = {"edge_node": ("MyrtusEdgeDevice", "MyrtusNodeTypes"), "web_server": ("Compute", "ToscaLibrary"),
          "app": ("MyrtusSWComponent", "MyrtusNodeTypes")}
-NODE_X = {name: 250 + 200 * k for k, name in enumerate(NODES)}      # left of each node template, in the diagram
-NODE_Y, NODE_W = 180, 110
+NODE_X = {name: 40 + 260 * k for k, name in enumerate(NODES)}       # left of each node template, in the diagram
+NODE_Y, NODE_W = 180, 190       # widened after creation (the palette makes them 110 wide): no label ends in "..."
 HEADER_DY, BODY_DY = 12, 55     # the name bar (clicked to draw links) and the inside of a node template
 
 # relationship templates: (source, target, relationship type, name or None, requirement expected in the CSAR)
@@ -406,6 +412,10 @@ def test_05_node_templates_from_palette(blank):
         made = [(e["name"], e["stereotypes"]) for e in r["new_owned"]]
         assert made == [(name, ["TNodeTemplate"])], f"palette {r['active_tool']}: created {made}"
         assert [d["name"] for d in r["new_drawn"]] == [name], f"not drawn: {r['new_drawn']}"
+        # wide enough for its properties once typed ("+ docker_image : string"), which would otherwise be cut
+        size = blank["ss"].call("diagram_node_size", diagram=blank["topology"]["diagrams"][0]["name"], element=name,
+                                width=NODE_W)
+        assert size["after"][2] == NODE_W, f"{name} not resized: {size}"
         hold(blank, 0.5)
     nodes = [n["name"] for n in summary(blank)["models"][0]["topologies"][0]["nodes"]]
     assert sorted(nodes) == sorted(NODES), nodes
@@ -514,9 +524,40 @@ def test_09_modelled_requirement(blank):
     same target and relationship template: the export must write that link once, not once per source."""
     source, target, _, name, requirement = MODELLED
     needs(blank, f"relation-set:{source}")
-    blank["ss"].call(str(JY / "tosca_add_requirement.py"), source=source, target=target, relationship=name,
-                     requirement=requirement)
+    diagram = blank["topology"]["diagrams"][0]["name"]
+    # the Requirements box, from the palette, clicked in the free space at the bottom of the node template (the new
+    # box's top left corner goes where the click is)
+    nodes = blank["ss"].call("diagram_geometry", name=diagram)["nodes"]
+    box = next(n for n in nodes if n["name"] == source and n["depth"] == 0)
+    show(blank, f"9. Palette: Requirements, clicked in {source}; Requirement, clicked in that box")
+    r = palette(blank, REQUIREMENTS_TOOL, at=[box["x"] + 10, box["y"] + box["h"] - 12])
+    made = [(e["name"], e["owner"]) for e in r["new_owned"] if "RequirementsType" in e["stereotypes"]]
+    assert made == [(REQUIREMENTS_BOX, source)], f"palette {r['active_tool']}: created {r['new_owned']}\n{r['trace']}"
+    drawn = next(d for d in r["new_drawn"] if d["name"] == REQUIREMENTS_BOX)
+    bx, by, bw, bh = drawn["bounds"]
+    # a click in the middle of the box (near its bottom edge, the click falls on the node template)
+    r = palette(blank, REQUIREMENT_TOOL, at=[bx + bw // 2, by + bh // 2])
+    made = [e for e in r["new_owned"] if "TRequirement" in e["stereotypes"]]
+    assert [e["owner"] for e in made] == [REQUIREMENTS_BOX], \
+        f"palette {r['active_tool']}: created {r['new_owned']}\n{r['trace']}"
     blank["ss"].call("save_project", timeout=120)
+    hold(blank, 0.5)
+    # its name, target and relationship template, in the TOSCA Properties view (a requirement listed in the box
+    # opens no in-place editor; Ctrl+Space lists the candidates)
+    show(blank, f"9. TOSCA Properties of the requirement: Name {requirement}; Node, Ctrl+Space, {target}; "
+                f"Relationship, Ctrl+Space, {name}")
+    set_in_view(blank, blank["topology"]["path"] + [source, REQUIREMENTS_BOX, made[0]["name"]], "Name", requirement)
+    path = blank["topology"]["path"] + [source, REQUIREMENTS_BOX, requirement]
+    set_in_view(blank, path, "Node", target, element=True, prefix="")
+    set_in_view(blank, path, "Relationship", name, element=True, prefix="")
+    blank["ss"].call("save_project", timeout=120)
+    hold(blank, 1.0)
+    # the box lists the requirement ("+host"): the palette tool shows a container's content as a list
+    shown = blank["ss"].call(str(JY / "tosca_box_display.py"), owner=source, stereotype="RequirementsType")["boxes"]
+    assert shown, f"the Requirements box of {source} is in no diagram"
+    for d in shown:
+        assert d["CLASS_INNERVIEWMODE"] == "LIST" and d["CLASS_INNER_SHOWSTEREOTYPES"] == "ICON" \
+            and d["listed"] == [requirement], f"{source}'s Requirements box: {d}"
     blank["done"].add("modelled-requirement")
 
 
