@@ -86,6 +86,7 @@ PROPERTY_TOOL = ("Property (Node Template)", "Propriété (Modèle de Nœud)")
 REQUIREMENTS_TOOL = ("Requirements (Node Template)", "Exigences (Modèle de Nœud)")
 REQUIREMENT_TOOL = ("Requirement (Node Template)", "Exigence (Modèle de Nœud)")
 REQUIREMENTS_BOX = "Requirements"     # the name the palette gives the container
+REQUIREMENTS_W = 150                  # its width, widened after creation (the palette makes it 108 wide)
 PROPERTIES_VIEW = "TOSCA Properties"
 UNNAMED_END = "+<"
 PROPERTY_TYPE_SHOWN = lambda owner, name: name    # how the Type row of a property reads once set                  # a relationship's end in the model browser: "+<no name>" / "+<pas de nom>"
@@ -530,11 +531,15 @@ def test_09_modelled_requirement(blank):
     nodes = blank["ss"].call("diagram_geometry", name=diagram)["nodes"]
     box = next(n for n in nodes if n["name"] == source and n["depth"] == 0)
     show(blank, f"9. Palette: Requirements, clicked in {source}; Requirement, clicked in that box")
-    r = palette(blank, REQUIREMENTS_TOOL, at=[box["x"] + 10, box["y"] + box["h"] - 12])
+    r = palette(blank, REQUIREMENTS_TOOL, at=[box["x"] + 10, box["y"] + box["h"] - 12], name=REQUIREMENTS_BOX)
     made = [(e["name"], e["owner"]) for e in r["new_owned"] if "RequirementsType" in e["stereotypes"]]
     assert made == [(REQUIREMENTS_BOX, source)], f"palette {r['active_tool']}: created {r['new_owned']}\n{r['trace']}"
     drawn = next(d for d in r["new_drawn"] if d["name"] == REQUIREMENTS_BOX)
     bx, by, bw, bh = drawn["bounds"]
+    # wide enough for the new requirement's default name ("+Requirement"), which would otherwise be cut
+    size = blank["ss"].call("diagram_node_size", diagram=diagram, element=REQUIREMENTS_BOX, width=REQUIREMENTS_W)
+    assert size["after"][2] == REQUIREMENTS_W, f"{REQUIREMENTS_BOX} not resized: {size}"
+    bw = REQUIREMENTS_W
     # a click in the middle of the box (near its bottom edge, the click falls on the node template)
     r = palette(blank, REQUIREMENT_TOOL, at=[bx + bw // 2, by + bh // 2])
     made = [e for e in r["new_owned"] if "TRequirement" in e["stereotypes"]]
