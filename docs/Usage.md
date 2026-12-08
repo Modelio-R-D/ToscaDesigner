@@ -137,8 +137,8 @@ In the topology file, `_definitions/Topology_Template.tosca`, the node templates
         docker_image: "myrtus/app:1.0"
       requirements:
         - host:
-           node: web_server
-           relationship: app_host
+            node: web_server
+            relationship: app_host
   relationship_templates:
     app_host:
       type: tosca.relationships.HostedOn
