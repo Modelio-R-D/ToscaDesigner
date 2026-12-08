@@ -138,3 +138,57 @@ def test_names_yaml_valid(names_export):
 def test_names_model_restored(names_export):
     assert names_export["restored"], "the temporary names were not rolled back"
     assert names_export["dirty_after"] == names_export["dirty_before"], "the project was left modified"
+
+
+# Deployment artifact files: the model names them, whoever deploys the CSAR provides them. Files that belong in the
+# CSAR get an empty placeholder; files on the host are only listed. Both are "to complete", not problems.
+ARTIFACT_FILES = {
+    "winery_style": "/servicetemplates/ns/ST/files/proxy/nginx.conf",   # in the CSAR (Winery layout)
+    "relative": "files/app.conf",                                         # relative to _definitions/
+    "relative_again": "files/app.conf",                                   # same file: one placeholder
+    "on_host": "/home/someone/cert/fullchain.pem",                        # on the target host
+    "by_url": "https://example.org/app.tgz",                              # fetched at deployment
+}
+PLACEHOLDERS_SNIPPET = str(HERE / "jython" / "tosca_export_placeholders.py")
+
+
+@pytest.fixture(scope="module")
+def placeholders_export(ss, modelio, work_dir):
+    import json
+    if "ToscaDesigner" not in modelio["started_modules"]:
+        pytest.skip("the ToscaDesigner module is not started in the open project")
+    out = work_dir / "tosca-checks" / "deployment-placeholders.csar"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    r = ss.call(PLACEHOLDERS_SNIPPET, timeout=180, out_file=str(out), files=json.dumps(ARTIFACT_FILES))
+    if "skipped" in r:
+        pytest.skip(r["skipped"])
+    return r
+
+
+def test_placeholders_written(placeholders_export):
+    """Each file that belongs in the CSAR is in it, empty, once."""
+    entries = placeholders_export["entries"]
+    for entry in ("servicetemplates/ns/ST/files/proxy/nginx.conf", "_definitions/files/app.conf"):
+        assert entries.get(entry) == 0, f"no empty placeholder {entry}: {sorted(entries)}"
+    assert not [e for e in entries if "someone" in e or "example.org" in e], sorted(entries)
+
+
+def test_placeholders_listed_to_complete(placeholders_export):
+    """The placeholders and the host's files are listed to complete before deployment; URLs are not."""
+    lines = placeholders_export["to_complete"]
+    assert any("placeholder servicetemplates/ns/ST/files/proxy/nginx.conf" in l and "'winery_style'" in l
+               for l in lines), lines
+    assert sum("placeholder _definitions/files/app.conf" in l for l in lines) == 2, lines
+    assert any("host provides /home/someone/cert/fullchain.pem" in l for l in lines), lines
+    assert not [l for l in lines if "example.org" in l], lines
+
+
+def test_placeholders_are_not_problems(placeholders_export):
+    """Files to provide are deployment information, not model problems."""
+    assert not [p for p in placeholders_export["problems"] if "placeholder" in p or "provides" in p], \
+        placeholders_export["problems"]
+
+
+def test_placeholders_model_restored(placeholders_export):
+    assert placeholders_export["restored"], "the temporary deployment artifacts were not rolled back"
+    assert placeholders_export["dirty_after"] == placeholders_export["dirty_before"], "the project was left modified"

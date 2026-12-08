@@ -109,6 +109,11 @@ TOSCA Designer writes the CSAR and shows **Success**. If it finds a problem in t
 duplicate name), it still writes the CSAR, but shows **CSAR file generated with problems** with the file, the line
 and how to fix it.
 
+When deployment artifacts name files (configuration files, certificates...), the message also lists what to
+complete **before deployment**. The model only names these files: whoever deploys the CSAR provides them. Each file
+that belongs in the CSAR gets an empty placeholder, to replace with the real file; the files that the target host
+provides (absolute paths such as `/etc/...`) are listed so that they are ready on the host.
+
 The CSAR is a zip file. `TOSCA-Metadata/TOSCA.meta` describes it, and the `_definitions` folder holds the topology
 and every node type it uses, in TOSCA YAML.
 

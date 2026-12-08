@@ -3,7 +3,9 @@ package fr.softeam.toscadesigner.impl;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.modeliosoft.modelio.javadesigner.annotations.objid;
 import org.modelio.api.module.context.configuration.IModuleAPIConfiguration;
@@ -54,6 +56,21 @@ public class ToscaDesignerPeerModule implements IToscaDesignerPeerModule {
 
     @Override
     public List<String> exportCsar(MObject toscaModel, String filePath) throws IOException {
+        CsarFileGenerator generator = newCsarGenerator(toscaModel, filePath);
+        return generator.writeCsar(toscaModel, filePath);
+    }
+
+    @Override
+    public Map<String, List<String>> exportCsarReport(MObject toscaModel, String filePath) throws IOException {
+        CsarFileGenerator generator = newCsarGenerator(toscaModel, filePath);
+        Map<String, List<String>> report = new LinkedHashMap<>();
+        report.put("problems", generator.writeCsar(toscaModel, filePath));
+        report.put("toComplete", generator.getToComplete());
+        return report;
+    }
+
+    /** A generator for exporting {@code toscaModel} to {@code filePath}, once both are checked. */
+    private CsarFileGenerator newCsarGenerator(MObject toscaModel, String filePath) throws IOException {
         if (toscaModel == null || !(new ToscaModelChecker().isTypeOf(toscaModel)
                 || new TServiceTemplateChecker().isTypeOf(toscaModel))) {
             throw new IllegalArgumentException("not a <<ToscaModel>> or <<TServiceTemplate>> package: "
@@ -66,7 +83,7 @@ public class ToscaDesignerPeerModule implements IToscaDesignerPeerModule {
         if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
             throw new IOException("cannot create folder " + parent);
         }
-        return new CsarFileGenerator(this.module.getModuleContext().getLogService()).writeCsar(toscaModel, filePath);
+        return new CsarFileGenerator(this.module.getModuleContext().getLogService());
     }
 
     @Override

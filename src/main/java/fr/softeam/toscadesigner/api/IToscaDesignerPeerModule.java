@@ -2,6 +2,7 @@ package fr.softeam.toscadesigner.api;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 import com.modeliosoft.modelio.javadesigner.annotations.objid;
 import org.modelio.api.module.IPeerModule;
@@ -29,6 +30,21 @@ public interface IToscaDesignerPeerModule extends IPeerModule {
      * @throws IOException if the file cannot be written; a partly written file is deleted
      */
     List<String> exportCsar(MObject toscaModel, String filePath) throws IOException;
+
+    /**
+     * Export a TOSCA model as a CSAR file like {@link #exportCsar}, and also say what whoever deploys it must
+     * complete. The model names the files of its deployment artifacts (configuration files, certificates...)
+     * but does not hold them: each one that belongs in the CSAR is written as an empty placeholder, the others
+     * are files the target host provides. This is deployment information left for later, not a problem.
+     * @param toscaModel the package the command runs on: stereotyped {@code <<ToscaModel>>} or {@code <<TServiceTemplate>>}
+     * @param filePath the .csar file to write; missing parent folders are created, an existing file is replaced
+     * @return two lists of lines: {@code "problems"}, as returned by {@link #exportCsar}, and {@code "toComplete"},
+     *         e.g. {@code "Replace the empty placeholder servicetemplates/.../nginx.conf with the real file
+     *         (artifact 'nginx.conf' of node template 'MyrtusProxy_0')"}; empty lists if there is nothing to report
+     * @throws IllegalArgumentException if {@code toscaModel} is not such a package
+     * @throws IOException if the file cannot be written; a partly written file is deleted
+     */
+    Map<String, List<String>> exportCsarReport(MObject toscaModel, String filePath) throws IOException;
 
     /**
      * Audit the topologies of a TOSCA model for architectural risks (CPU architectures, memory, accelerators,

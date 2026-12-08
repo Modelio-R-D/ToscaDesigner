@@ -99,7 +99,7 @@ public final class ExportChecks {
      * owned by {@code owner}: the nesting the templates walk (e.g. TRequirementDefinitionType >
      * TRequirementDefinition).
      */
-    private static List<ModelElement> stereotyped(ModelElement owner, String containerStereotype,
+    static List<ModelElement> stereotyped(ModelElement owner, String containerStereotype,
             String childStereotype) {
         List<ModelElement> result = new ArrayList<>();
         for (MObject container : owner.getCompositionChildren()) {

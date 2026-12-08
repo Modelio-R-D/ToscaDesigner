@@ -36,6 +36,11 @@ and add a row to `baselines/README.md`.
 transaction that is always rolled back, it gives two node templates the same name, exports through
 `exportCsar`, and expects the CSAR to be written and the duplicate key to be reported with its file and line.
 
+It also checks deployment artifact files (`exportCsarReport`, 0.6.01+): inside a rolled-back transaction it gives a
+node template artifacts that name a Winery-style CSAR file, a relative file (twice), a host file and a URL, and
+expects an empty placeholder in the CSAR for each of the first two, all but the URL listed under `toComplete`, and
+none of them reported as a problem.
+
 ## Topology audit
 
 `test_topology_audit.py` checks the **Audit topology** feature. Two tests need no Modelio, only `mvn package`

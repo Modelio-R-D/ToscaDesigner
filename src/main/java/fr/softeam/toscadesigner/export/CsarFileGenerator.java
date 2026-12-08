@@ -14,6 +14,7 @@ import org.modelio.api.module.context.log.ILogService;
 import org.modelio.metamodel.uml.infrastructure.ModelTree;
 import org.modelio.vcore.smkernel.mapi.MObject;
 
+import fr.softeam.toscadesigner.export.util.DeploymentFiles;
 import fr.softeam.toscadesigner.export.util.ExportChecks;
 import fr.softeam.toscadesigner.export.util.ExportErrorHandler;
 import fr.softeam.toscadesigner.export.util.ExportFiles;
@@ -47,12 +48,13 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
 
             if (filePath != null) {
                 List<String> problems = writeCsar(toscaModel, filePath);
+                String completeMessage = toCompleteMessage(getToComplete());
                 if (problems.isEmpty()) {
                     MessageDialog.openInformation(Display.getCurrent().getActiveShell(), "Success",
-                            "CSAR file generated successfully");
+                            "CSAR file generated successfully" + completeMessage);
                 } else {
                     MessageDialog.openWarning(Display.getCurrent().getActiveShell(), PROBLEMS_TITLE,
-                            problemsMessage(problems));
+                            problemsMessage(problems) + completeMessage);
                 }
         } else {
         // user cancelled save dialog
@@ -77,6 +79,31 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
     /** Entries already written in the CSAR being written: two elements must not share a file. */
     private final java.util.Set<String> entries = new java.util.HashSet<>();
 
+    /** What to complete before deploying the CSAR last written (see {@link #getToComplete}). */
+    private final List<String> toComplete = new ArrayList<>();
+
+    /**
+     * What whoever deploys the CSAR last written by {@link #writeCsar} must complete, one line each, empty if
+     * nothing: the deployment artifact files the model only names. Those that belong in the CSAR are written
+     * as empty placeholders to replace with the real files; the others are files the target host provides.
+     * This is deployment information left for later, not a problem of the model.
+     */
+    public List<String> getToComplete() {
+        return new ArrayList<>(this.toComplete);
+    }
+
+    /** The "To complete before deployment" part of the export message, or "" if there is nothing to complete. */
+    public static String toCompleteMessage(List<String> toComplete) {
+        if (toComplete.isEmpty()) {
+            return "";
+        }
+        StringBuilder message = new StringBuilder("\n\nTo complete before deployment:\n");
+        for (String line : toComplete) {
+            message.append("- ").append(line).append("\n");
+        }
+        return message.toString();
+    }
+
     /**
      * Write the CSAR of {@code toscaModel} to {@code filePath}, without any dialog: the part of
      * {@link #generateContent} that scripts and the peer API use. Errors are not reported in a dialog but
@@ -88,6 +115,7 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
     public List<String> writeCsar(MObject toscaModel, String filePath) throws IOException {
         this.problems.clear();
         this.entries.clear();
+        this.toComplete.clear();
         if (toscaModel instanceof ModelTree) {
             this.problems.addAll(ExportChecks.check((ModelTree) toscaModel));
         }
@@ -103,6 +131,7 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
             addDefinitions(zos, toscaModel);
             addNodeTypes(zos, toscaModel);
             addServiceTemplates(zos, toscaModel);
+            addDeploymentFilePlaceholders(zos, toscaModel);
         } catch (IOException | RuntimeException e) {
             file.delete();
             throw e;
@@ -110,6 +139,9 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
         logInfo("CSAR file written: " + filePath);
         for (String problem : this.problems) {
             logWarning("CSAR " + filePath + ": " + problem);
+        }
+        for (String line : this.toComplete) {
+            logInfo("CSAR " + filePath + ", to complete before deployment: " + line);
         }
         return new ArrayList<>(this.problems);
     }
@@ -210,6 +242,33 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
         // component): package them too, so that every import of the CSAR resolves.
         for (org.modelio.metamodel.uml.statik.Class external : NodeTypeResolver.externalDependencies(modelPackage)) {
             addChecked(zos, ToscaNames.fileName(external), renderTemplate(handlebars, external));
+        }
+    }
+
+    /**
+     * An empty placeholder for each deployment artifact file that belongs in the CSAR, so that every file the
+     * CSAR names is in it; the files and those the target host provides are listed in {@link #toComplete}.
+     */
+    private void addDeploymentFilePlaceholders(ZipOutputStream zos, MObject toscaModel) throws IOException {
+        if (!(toscaModel instanceof ModelTree)) {
+            return;
+        }
+        java.util.Set<String> written = new java.util.HashSet<>();
+        for (DeploymentFiles.DeploymentFile file : DeploymentFiles.of((ModelTree) toscaModel)) {
+            if (file.csarEntry == null) {
+                this.toComplete.add("Make sure the target host provides " + file.file + " (" + file.owner() + ")");
+                continue;
+            }
+            boolean definitions = file.csarEntry.startsWith("_definitions/")
+                    && this.entries.contains(file.csarEntry.substring("_definitions/".length()));
+            if (!definitions && written.add(file.csarEntry)) {
+                zos.putNextEntry(new ZipEntry(file.csarEntry));
+                zos.closeEntry();
+            }
+            if (!definitions) {
+                this.toComplete.add("Replace the empty placeholder " + file.csarEntry + " with the real file ("
+                        + file.owner() + ")");
+            }
         }
     }
 
