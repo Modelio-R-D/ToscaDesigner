@@ -8,21 +8,26 @@ steps 1 to 3. TOSCA Designer brings the TOSCA normative types and the MYRTUS nod
 
 ## Your first topology
 
-You will model a face detection service, packaged as a container, hosted on an edge server:
+This tutorial follows the demo video, step by step. You will model a small application across the continuum:
 
-- `edge_server`, of type `MyrtusCompute`;
-- `face_detection`, of type `MyrtusSWComponent`, with its container image;
-- a `hostedOn` relationship from `face_detection` to `edge_server`.
+- `edge_node`, an edge device (`MyrtusEdgeDevice`) that talks MQTT;
+- `web_server`, a server (the TOSCA normative `Compute` type);
+- `app`, a containerized application (`MyrtusSWComponent`), hosted on `web_server`;
+- two relationships: `app` is hosted on `web_server`, and `edge_node` connects to `web_server`.
 
 Menus and palettes below are given in English. If Modelio runs in French, the labels are translated (for example
 **Modèle TOSCA**, **Modèle de Nœud**, **Exporter**).
+
+Most steps end in the **TOSCA Properties** view, below the diagram: select an element, and its TOSCA fields show
+there. In a field that takes a model element (a node type, a relationship type...), click the value, press
+**Ctrl+Space** to list the elements it accepts, and double-click one.
 
 ### 1. Create a TOSCA model
 
 In the model browser, right-click the root package of your project and choose **TOSCA Designer > TOSCA Model**.
 
-TOSCA Designer creates a `<<ToscaModel>>` package and opens its diagram. Everything you model for TOSCA goes in
-this package, and it is what you export as a CSAR.
+TOSCA Designer creates a TOSCA model package and opens its diagram. Everything you model for TOSCA goes in this
+package, and it is what you export as a CSAR.
 
 ### 2. Create a topology template
 
@@ -35,44 +40,58 @@ diagram holds the tools used in the next steps.
 ### 3. Add the node templates
 
 1. In the palette, under **Templates**, click **NodeTemplate**, then click in the diagram.
-2. Type the name, `edge_server`, and press Enter.
-3. Do the same for a second node template, `face_detection`.
+2. Type the name, `edge_node`, and press Enter.
+3. Do the same for `web_server` and `app`, side by side.
 
 ### 4. Give each node template its node type
 
-1. Select `edge_server` in the diagram.
-2. Open the **TOSCA Properties** tab, below the diagram.
-3. In the **Node Type** row, choose `MyrtusCompute`. You can also drag `MyrtusCompute` from the model browser
-   (under `eu.myrtus`) onto the value.
-4. Do the same for `face_detection`, with `MyrtusSWComponent`.
+1. Select `edge_node` in the diagram.
+2. In the **TOSCA Properties** view, click the **Node Type** value, press **Ctrl+Space**, and double-click
+   `MyrtusEdgeDevice`.
+3. Do the same for `web_server`, with `Compute`, and for `app`, with `MyrtusSWComponent`.
 
-The node types of the **ToscaLibrary** component (`Compute`, `SoftwareComponent`, ...) are the TOSCA normative
-types. The MYRTUS types are derived from them and add the properties MYRTUS needs; prefer them for MYRTUS
-use cases. Their properties are described in [MYRTUS TOSCA node types](TOSCA-Node-Types.md).
+`Compute` is one of the TOSCA normative types, in the **ToscaLibrary** component. `MyrtusEdgeDevice` and
+`MyrtusSWComponent` are MYRTUS node types: they add the properties MYRTUS needs, described in
+[MYRTUS TOSCA node types](TOSCA-Node-Types.md). TOSCA Designer brings both sets of types.
 
-### 5. Set property values
-
-`MyrtusSWComponent` requires a container image, `docker_image`.
-
-1. In the palette, under **Attributes**, click **Property (Node Template)**, then click on `face_detection`.
-2. Name the new property `docker_image`.
-3. Select it, and in the **TOSCA Properties** tab enter its **Value**, for example
-   `registry.example.org/myrtus/face-detection:1.0`.
-
-Add `edge_zone` to `edge_server` the same way, with the value `edge`.
-
-### 6. Connect the node templates
+### 5. Connect the node templates
 
 1. In the palette, under **Templates**, click **RelationshipTemplate**.
-2. Click `face_detection`, then `edge_server`.
-3. Select the new link, and in the **TOSCA Properties** tab:
-   - give it a **Name**, for example `face_detection_host`;
-   - set its **Type** to `hostedOn` (in ToscaLibrary, under `tosca.relationships`).
+2. Click the name bar of `app` (the source), then the name bar of `web_server` (the target).
+3. Do the same from `edge_node` to `web_server`.
+4. Select the link from `app`. In the **TOSCA Properties** view, set its **Type** to `hostedOn` (Ctrl+Space lists
+   the relationship types), and its **Name** to `app_host`.
+5. Select the link from `edge_node`, and set its **Type** to `connectsTo`.
 
-Each relationship template of a topology needs its own name: the export reports two relationship templates with
-the same name as a problem.
+In the CSAR, each relationship becomes a requirement of its source node template: `app` requires `web_server` as
+its host. Each relationship template you name must have its own name: the export reports two with the same name as
+a problem.
 
-### 7. Save and export the CSAR
+### 6. Set property values
+
+The node types define properties: `MyrtusSWComponent` a `docker_image`, `MyrtusEdgeDevice` a `protocol`.
+
+1. In the palette, under **Attributes**, click **Property (Node Template)**, then click inside `app`.
+2. Type the name, `docker_image`, and press Enter.
+3. Do the same inside `edge_node`, with `protocol`.
+4. Select `docker_image`. In the **TOSCA Properties** view, set its **Type** to the property the node type defines,
+   `MyrtusSWComponent.docker_image` (Ctrl+Space), and its **Value** to `myrtus/app:1.0`.
+5. Select `protocol`, and do the same: **Type** `MyrtusEdgeDevice.protocol` (two node types define a `protocol`:
+   take this one), **Value** `MQTT`.
+
+### 7. Model the requirement explicitly (optional)
+
+The export already turns `app_host` into a requirement of `app`. You can also model that requirement, as models
+imported from other TOSCA tools do:
+
+1. In the palette, under **Requirement**, click **Requirements (Node Template)**, then click inside `app`. A
+   **Requirements** box appears in `app`.
+2. Click **Requirement (Node Template)**, then click inside that box. Name it `host`. The box lists its content:
+   `+host`.
+3. Select `host`. In the **TOSCA Properties** view, set its **Node** to `web_server` and its **Relationship** to
+   `app_host` (Ctrl+Space for both).
+
+### 8. Save and export the CSAR
 
 1. Save the project (**Ctrl+S**).
 2. In the model browser, right-click the TOSCA model package and choose **TOSCA Designer > Export**.
@@ -83,9 +102,9 @@ duplicate name), it still writes the CSAR, but shows **CSAR file generated with 
 and how to fix it.
 
 The CSAR is a zip file. `TOSCA-Metadata/TOSCA.meta` describes it, and the `_definitions` folder holds the topology
-and the node types it uses, in TOSCA YAML.
+and every node type it uses, in TOSCA YAML.
 
-### 8. Check the topology (optional)
+### 9. Check the topology (optional)
 
 Right-click the TOSCA model package and choose **TOSCA Designer > Audit topology**. An HTML report opens in your
 browser, with the architectural risks found (see [Auditing a Topology](#auditing-a-topology)). This small topology
@@ -141,7 +160,7 @@ A rule only fires on data the model gives: a topology without hardware details g
 - No **TOSCA Designer** entry in the context menu: check in **Configuration > Modules...** that the module is
   installed in the project and started. The **Topology Template** and **Export** entries only appear on a TOSCA
   model package (created in step 1), not on an ordinary package.
-- `MyrtusCompute` and the other MYRTUS types cannot be chosen as node type: the project has a TOSCA Designer
+- `MyrtusEdgeDevice` and the other MYRTUS types cannot be chosen as node type: the project has a TOSCA Designer
   older than 0.6.01, which did not include them. Update the module ([Installation](Installation.md#upgrading)).
 - **CSAR file generated with problems**: the message names the file and the line. The most frequent cause is two
   elements with the same name in one topology.

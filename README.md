@@ -2,7 +2,7 @@
 
 **TOSCA Designer** is an open-source module for **Modelio 5.4.1**, enabling graphical modeling of cloud-based applications using the [OASIS TOSCA Standard](https://www.oasis-open.org/committees/tosca/). It supports modeling topology templates, types, and policies, and exports models as CSAR packages (`.csar`) and TOSCA YAML files (`.tosca`).
 
-**New to TOSCA Designer?** Install it ([Installation](docs/Installation.md)), then follow the tutorial [Your first topology](docs/Usage.md#your-first-topology): from an empty project to a CSAR in eight steps.
+**New to TOSCA Designer?** Install it ([Installation](docs/Installation.md)), then follow the tutorial [Your first topology](docs/Usage.md#your-first-topology): from an empty project to a CSAR, step by step, as in the demo video.
 
 TOSCA Designer is developed by the **Softeam R&D Department**, as part of the [MYRTUS Horizon Europe project](https://myrtus-project.eu/) (Grant No. 101135183).
 
