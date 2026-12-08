@@ -157,6 +157,11 @@ gives few findings, as it says little about the hardware.
 
 - Open the [MYRTUS Face Application](https://github.com/Modelio-R-D/MyrtusFaceAppToscaDesigner) for a complete
   model: several node templates, requirements, capabilities and deployment artifacts.
+- The [MYRTUS Mobility use case](https://github.com/Modelio-R-D/SafeTraffic_TNO_02052025) (a smart traffic
+  intersection) adds policies and triggers, and security countermeasures taken from its attack tree.
+- The [MYRTUS Healthcare use case](https://github.com/Modelio-R-D/Myrtus-Healthcare-Use-Case) (VR
+  telerehabilitation) splits its deployment into several TOSCA models and uses placeholders that the orchestrator
+  fills in.
 - To export TOSCA 2.0 instead of 1.3, see [Choosing the TOSCA Version](#choosing-the-tosca-version).
 
 ## Exports
