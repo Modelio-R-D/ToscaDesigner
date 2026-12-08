@@ -43,6 +43,10 @@ diagram holds the tools used in the next steps.
 2. Type the name, `edge_node`, and press Enter.
 3. Do the same for `web_server` and `app`, side by side.
 
+The palette draws node templates narrow. Once they have properties (step 6), a long line such as
+`+ docker_image : string` is cut and ends in `...`: select the node template and drag a corner of its box to
+widen it. The demo video widens each node template right after creating it.
+
 ### 4. Give each node template its node type
 
 1. Select `edge_node` in the diagram.
@@ -86,10 +90,14 @@ imported from other TOSCA tools do:
 
 1. In the palette, under **Requirement**, click **Requirements (Node Template)**, then click inside `app`. A
    **Requirements** box appears in `app`.
-2. Click **Requirement (Node Template)**, then click inside that box. Name it `host`. The box lists its content:
+2. Click **Requirement (Node Template)**, then click in the middle of that box. The box lists its content: a new
+   requirement, `+Requirement`. Widen the box if the name is cut.
+3. Select the requirement and, in the **TOSCA Properties** view, set its **Name** to `host`. The box now lists
    `+host`.
-3. Select `host`. In the **TOSCA Properties** view, set its **Node** to `web_server` and its **Relationship** to
-   `app_host` (Ctrl+Space for both).
+4. In the same view, set its **Node** to `web_server` and its **Relationship** to `app_host` (Ctrl+Space for
+   both).
+
+The export writes this requirement once: it is the same link as the `app_host` relationship.
 
 ### 8. Save and export the CSAR
 
@@ -103,6 +111,36 @@ and how to fix it.
 
 The CSAR is a zip file. `TOSCA-Metadata/TOSCA.meta` describes it, and the `_definitions` folder holds the topology
 and every node type it uses, in TOSCA YAML.
+
+In the topology file, `_definitions/Topology_Template.tosca`, the node templates of this tutorial read:
+
+```yaml
+  node_templates:
+    edge_node:
+      type: eu.myrtus.MyrtusEdgeDevice
+      properties:
+        protocol: "MQTT"
+      requirements:
+        - dependency:
+            node: web_server
+            relationship: tosca.relationships.ConnectsTo
+    web_server:
+      type: tosca.nodes.Compute
+    app:
+      type: eu.myrtus.MyrtusSWComponent
+      properties:
+        docker_image: "myrtus/app:1.0"
+      requirements:
+        - host:
+           node: web_server
+           relationship: app_host
+  relationship_templates:
+    app_host:
+      type: tosca.relationships.HostedOn
+```
+
+Each relationship became a requirement of its source node template, named after the node type's requirement
+for that relationship type (`host` for `MyrtusSWComponent`), or `dependency`, which every node type has.
 
 ### 9. Check the topology (optional)
 
