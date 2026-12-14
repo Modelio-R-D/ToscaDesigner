@@ -114,12 +114,47 @@ complete **before deployment**. The model only names these files: whoever deploy
 that belongs in the CSAR gets an empty placeholder, to replace with the real file; the files that the target host
 provides (absolute paths such as `/etc/...`) are listed so that they are ready on the host.
 
-The CSAR is a zip file. `TOSCA-Metadata/TOSCA.meta` describes it, and the `_definitions` folder holds the topology
-and every node type it uses, in TOSCA YAML.
+#### Look inside the CSAR
 
-In the topology file, `_definitions/Topology_Template.tosca`, the node templates of this tutorial read:
+The CSAR is a zip file. To open it:
+
+- on Windows, copy it, rename the copy from `.csar` to `.zip`, right-click it and choose **Extract All**;
+- on Linux, run `unzip my-topology.csar -d my-topology`.
+
+You find:
+
+| File | What it holds |
+| --- | --- |
+| `TOSCA-Metadata/TOSCA.meta` | the description of the CSAR: its version, the tool that made it, and where the definitions are (`Entry-Definitions: _definitions/`) |
+| `_definitions/Topology_Template.tosca` | **your topology: open this one**, in any text editor |
+| `_definitions/MyrtusEdgeDevice.tosca`, `MyrtusSWComponent.tosca` | the node types your node templates use |
+| `_definitions/MyrtusCompute.tosca`, `MyrtusAccelerator.tosca` | the node types that those node types refer to (for example, a `MyrtusSWComponent` is hosted on a `MyrtusCompute`) |
+
+`Compute` has no file: it is a TOSCA normative type, which every TOSCA tool knows. TOSCA Designer 0.6.1 also adds
+two empty folders, `nodetypes` and `servicetemplates`: ignore them (0.6.2 no longer adds them).
+
+Open `_definitions/Topology_Template.tosca` and compare it with the file below. Check that you find:
+
+- your three node templates, each with its type;
+- the property values, `MQTT` and `myrtus/app:1.0`;
+- the two relationships, as requirements: `app` is hosted on `web_server` through `app_host`, and `edge_node`
+  connects to `web_server`.
+
+The whole file:
 
 ```yaml
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+
+imports:
+  - file: MyrtusEdgeDevice.tosca
+    namespace_uri: eu.myrtus
+    namespace_prefix: MYRTUS-
+  - file: MyrtusSWComponent.tosca
+    namespace_uri: eu.myrtus
+    namespace_prefix: MYRTUS-
+
+topology_template:
   node_templates:
     edge_node:
       type: eu.myrtus.MyrtusEdgeDevice
