@@ -122,8 +122,9 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
         java.io.File file = new java.io.File(filePath);
         try (FileOutputStream fos = new FileOutputStream(file);
                 ZipOutputStream zos = new ZipOutputStream(fos)) {
-            for (String directory : new String[] { "_definitions/", "nodetypes/", "servicetemplates/",
-                    "TOSCA-Metadata/" }) {
+            // no empty "nodetypes/" or "servicetemplates/" folders: first-time users took them for missing
+            // content. A deployment file placeholder creates its own folders (e.g. servicetemplates/...).
+            for (String directory : new String[] { "_definitions/", "TOSCA-Metadata/" }) {
                 zos.putNextEntry(new ZipEntry(directory));
                 zos.closeEntry();
             }
@@ -175,6 +176,8 @@ public class CsarFileGenerator extends AbstractToscaFileGenerator {
         String problem = YamlChecker.check(fileName, content);
         if (problem != null) {
             this.problems.add(problem);
+        } else {
+            this.problems.addAll(YamlChecker.nodeTemplateProblems(fileName, content));
         }
         zos.putNextEntry(new ZipEntry("_definitions/" + fileName));
         zos.write(ExportFiles.utf8(content));

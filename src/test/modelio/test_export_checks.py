@@ -6,6 +6,7 @@ with the file and line. The model change is made in a transaction that is always
 
     MAT_PORT=9222 MAT_PROJECT="MYRTUS Face Application" pytest src/test/modelio/test_export_checks.py -v
 """
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -192,3 +193,50 @@ def test_placeholders_are_not_problems(placeholders_export):
 def test_placeholders_model_restored(placeholders_export):
     assert placeholders_export["restored"], "the temporary deployment artifacts were not rolled back"
     assert placeholders_export["dirty_after"] == placeholders_export["dirty_before"], "the project was left modified"
+
+
+# Mistakes a first-time user made in the HiPEAC dry run (Dec 2026), which 0.6.02 reports (see the snippet)
+MISTAKES_SNIPPET = str(HERE / "jython" / "tosca_export_mistakes.py")
+
+
+@pytest.fixture(scope="module")
+def mistakes_export(ss, modelio, work_dir):
+    if "ToscaDesigner" not in modelio["started_modules"]:
+        pytest.skip("the ToscaDesigner module is not started in the open project")
+    out = work_dir / "tosca-checks" / "mistakes.csar"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    r = ss.call(MISTAKES_SNIPPET, timeout=180, out_file=str(out))
+    if "skipped" in r:
+        pytest.skip(r["skipped"])
+    r["entries"] = zipfile.ZipFile(out).namelist() if out.is_file() else []
+    return r
+
+
+def test_misplaced_policy_reported(mistakes_export):
+    """A policy outside the Policies box is not exported: say so, and how to fix it."""
+    assert any(f"policy '{mistakes_export['policy']}'" in p and "not exported" in p
+               for p in mistakes_export["problems"]), mistakes_export["problems"]
+
+
+def test_two_hosts_reported(mistakes_export):
+    """A HostedOn link to a second node makes the node template hosted twice: reported, not left as is."""
+    assert any(f"node template '{mistakes_export['hosted']}' is hosted on" in p
+               for p in mistakes_export["problems"]), mistakes_export["problems"]
+
+
+def test_value_with_space_reported(mistakes_export):
+    if mistakes_export["value"] is None:
+        pytest.skip("no property or metadata value in the topology")
+    owner, name = mistakes_export["value"]
+    assert any(f"node template '{owner}'" in p and f"'{name}'" in p and "starts or ends with a space" in p
+               for p in mistakes_export["problems"]), mistakes_export["problems"]
+
+
+def test_no_empty_folders(mistakes_export):
+    """Empty nodetypes/ and servicetemplates/ folders looked like missing content to first-time users."""
+    folders = [e for e in mistakes_export["entries"] if e.endswith("/")]
+    assert set(folders) <= {"_definitions/", "TOSCA-Metadata/"}, folders
+
+
+def test_mistakes_model_restored(mistakes_export):
+    assert mistakes_export["dirty_after"] == mistakes_export["dirty_before"], "the project was left modified"

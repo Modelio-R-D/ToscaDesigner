@@ -28,8 +28,9 @@ import fr.softeam.toscadesigner.api.tosca.standard.class_.TNodeType;
  * In TOSCA a relationship template only takes effect through a requirement of its source node template:
  * {@code requirements: - host: {node: edge_node, relationship: app_host}}. Without these entries the CSAR lost
  * which node templates a relationship connects. The requirement is named after the source node type's requirement
- * definition with the same relationship type (searched up the derived_from chain), else {@code dependency}, the
- * requirement every node type has from tosca.nodes.Root.
+ * definition with the same relationship type (searched up the derived_from chain), else {@code host} for a
+ * HostedOn relationship (the TOSCA normative requirement that uses it), else {@code dependency}, the requirement
+ * every node type has from tosca.nodes.Root.
  */
 public final class RelationshipRequirements {
 
@@ -37,6 +38,13 @@ public final class RelationshipRequirements {
 
     /** The requirement every node type inherits from tosca.nodes.Root. */
     public static final String DEFAULT_REQUIREMENT = "dependency";
+
+    /**
+     * The requirement for a HostedOn relationship when the node type declares none: in TOSCA it is always
+     * {@code host} (SoftwareComponent, WebServer, DBMS...). Named so, a HostedOn link drawn to a new node shows as
+     * a second host, which the export reports, instead of a "dependency" that hides the move.
+     */
+    private static final String HOSTED_ON = "tosca.relationships.HostedOn";
 
     private RelationshipRequirements() {
     }
@@ -169,6 +177,6 @@ public final class RelationshipRequirements {
                 }
             }
         }
-        return DEFAULT_REQUIREMENT;
+        return HOSTED_ON.equals(relationshipType) ? "host" : DEFAULT_REQUIREMENT;
     }
 }

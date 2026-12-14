@@ -48,7 +48,30 @@ public final class ExportChecks {
         for (Class external : NodeTypeResolver.externalDependencies(toscaModel)) {
             checkNodeType(external, problems);
         }
+        checkPolicies(toscaModel, topologyChecker, problems);
         return problems;
+    }
+
+    /**
+     * Policies the export leaves out: the templates export only the policies in a Policies box of a topology
+     * template, and the Policy tool lets one drop a policy anywhere (e.g. next to the box, not in it).
+     */
+    private static void checkPolicies(MObject owner, TopologyTemplateChecker topologyChecker,
+            List<String> problems) {
+        for (MObject child : owner.getCompositionChildren()) {
+            if (hasStereotype(child, "TPolicy")) {
+                MObject box = child.getCompositionOwner();
+                boolean exported = hasStereotype(box, "PoliciesType") && box.getCompositionOwner() != null
+                        && topologyChecker.isTypeOf(box.getCompositionOwner());
+                if (!exported) {
+                    problems.add("policy '" + child.getName() + "' (in '" + owner.getName() + "') is not in the "
+                            + "Policies box of a topology template, so it is not exported: move it into the "
+                            + "Policies box (drag it onto Policies in the model browser)");
+                }
+            } else {
+                checkPolicies(child, topologyChecker, problems);
+            }
+        }
     }
 
     private static void checkNodeType(ModelElement nodeType, List<String> problems) {
@@ -88,10 +111,26 @@ public final class ExportChecks {
         }
         for (Association association : relationships) {
             if (TRelationshipTemplate.safeInstantiate(association).getRelationshipType() == null) {
-                problems.add(where + "relationship template '" + association.getName()
-                        + "' has no relationship type (exported as 'type:' with no value): set its type");
+                problems.add(where + describe(association)
+                        + " has no relationship type (exported as 'type:' with no value): set its type");
             }
         }
+    }
+
+    /** "relationship template 'name'", or for an unnamed one "the relationship template from A to B". */
+    private static String describe(Association association) {
+        String name = association.getName();
+        if (name != null && !name.trim().isEmpty()) {
+            return "relationship template '" + name + "'";
+        }
+        for (AssociationEnd end : association.getEnd()) {
+            // the end owned by the source node template targets the target node template
+            if (end.getOwner() != null && end.getTarget() != null && !end.getOwner().equals(end.getTarget())) {
+                return "the relationship template from '" + end.getOwner().getName() + "' to '"
+                        + end.getTarget().getName() + "'";
+            }
+        }
+        return "an unnamed relationship template";
     }
 
     /**

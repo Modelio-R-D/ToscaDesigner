@@ -41,6 +41,11 @@ node template artifacts that name a Winery-style CSAR file, a relative file (twi
 expects an empty placeholder in the CSAR for each of the first two, all but the URL listed under `toComplete`, and
 none of them reported as a problem.
 
+It also checks the mistakes a first-time user made in the HiPEAC dry run (0.6.02+): inside a rolled-back
+transaction it creates a policy next to the Policies box instead of in it, draws HostedOn links from one node
+template to two others, and types a property or metadata value with a leading space. It expects each to be reported,
+and the CSAR to have no empty `nodetypes/` or `servicetemplates/` folder.
+
 ## Topology audit
 
 `test_topology_audit.py` checks the **Audit topology** feature. Two tests need no Modelio, only `mvn package`
