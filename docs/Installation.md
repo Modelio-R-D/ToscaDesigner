@@ -8,7 +8,7 @@ follow [Your first topology](Usage.md#your-first-topology) to build a model and 
 | What | Download |
 | --- | --- |
 | Modelio Open Source 5.4.1 | Windows: [Modelio-Open-Source-5.4.1_64.exe](https://github.com/ModelioOpenSource/Modelio/releases/download/v5.4.1/Modelio-Open-Source-5.4.1_64.exe)<br>Debian, Ubuntu: [modelio-open-source-5.4.1_amd64.deb](https://github.com/ModelioOpenSource/Modelio/releases/download/v5.4.1/modelio-open-source-5.4.1_amd64.deb)<br>Red Hat 8: [modelio-open-source-5.4.1.el8.x86_64.rpm](https://github.com/ModelioOpenSource/Modelio/releases/download/v5.4.1/modelio-open-source-5.4.1.el8.x86_64.rpm)<br>All files: [Modelio 5.4.1 release page](https://github.com/ModelioOpenSource/Modelio/releases/tag/v5.4.1) |
-| TOSCA Designer module | [ToscaDesigner_0.6.01.jmdac](https://github.com/Modelio-R-D/ToscaDesigner/releases/download/v0.6.1/ToscaDesigner_0.6.01.jmdac)<br>Newer versions: [latest release](https://github.com/Modelio-R-D/ToscaDesigner/releases/latest) |
+| TOSCA Designer module | [ToscaDesigner_0.6.02.jmdac](https://github.com/Modelio-R-D/ToscaDesigner/releases/download/v0.6.2/ToscaDesigner_0.6.02.jmdac)<br>Newer versions: [latest release](https://github.com/Modelio-R-D/ToscaDesigner/releases/latest) |
 
 Modelio comes with its own Java runtime: you do not need to install Java to use TOSCA Designer (only to build it,
 see [Development](Development.md)). The module includes the MYRTUS node types: there is nothing else to download.
