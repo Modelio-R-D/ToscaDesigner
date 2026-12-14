@@ -1149,7 +1149,7 @@
                     <HParameter name="name" value="Capability"/>
                 </Handler>
             </Tool>
-            <Tool id="CapabilityDefinitions" label="%tool.CapabilityDefinitions.label" tooltip="%tool.CapabilityDefinitions.tooltip" image="res/icon/gui/capabilityDefinitions24.png">
+            <Tool id="CapabilityDefinitions" label="%tool.CapabilityDefinitions.label" tooltip="%tool.CapabilityDefinitions.tooltip" image="res/icon/gui/capabilityDefinitions24.PALETTE.png">
                 <Scope-source metaclass="Infrastructure.ModelElement" stereotype=""/>
                 <Handler class="fr.softeam.toscadesigner.handlers.tools.ListBoxTool">
                     <HParameter name="stereotype" value="ToscaDesigner#TCapabilityDefinitionsType"/>
@@ -1215,7 +1215,7 @@
                     <HParameter name="name" value="Plans"/>
                 </Handler>
             </Tool>
-            <Tool id="Policies_Type" label="%tool.Policies_Type.label" tooltip="%tool.Policies_Type.tooltip" image="res/icon/gui/policiesType24.ICON.png">
+            <Tool id="Policies_Type" label="%tool.Policies_Type.label" tooltip="%tool.Policies_Type.tooltip" image="res/icon/gui/policiesType24.PALETTE.png">
                 <Scope-source metaclass="Infrastructure.ModelElement" stereotype=""/>
                 <Handler class="fr.softeam.toscadesigner.handlers.tools.ListBoxTool">
                     <HParameter name="stereotype" value="ToscaDesigner#PoliciesType"/>
@@ -1223,7 +1223,7 @@
                     <HParameter name="name" value="Policies"/>
                 </Handler>
             </Tool>
-            <Tool id="Policy" label="%tool.Policy.label" tooltip="%tool.Policy.tooltip" image="res/icon/gui/tpolicy24.ICON.png">
+            <Tool id="Policy" label="%tool.Policy.label" tooltip="%tool.Policy.tooltip" image="res/icon/gui/tpolicy24.PALETTE.png">
                 <Scope-source metaclass="Infrastructure.ModelElement" stereotype=""/>
                 <Handler class="fr.softeam.toscadesigner.handlers.tools.ListBoxTool">
                     <HParameter name="stereotype" value="ToscaDesigner#TPolicy"/>
@@ -1319,7 +1319,7 @@
                     <HParameter name="name" value="TopologyTemplate"/>
                 </Handler>
             </Tool>
-            <Tool id="Constraint" label="%tool.Constraint.label" tooltip="%tool.Constraint.tooltip" image="res/icon/gui/TConstraint.ICON.png">
+            <Tool id="Constraint" label="%tool.Constraint.label" tooltip="%tool.Constraint.tooltip" image="res/icon/gui/TConstraint24.PALETTE.png">
                 <Scope-source metaclass="Standard.Class" stereotype="ToscaDesigner#ConstraintsType"/>
                 <Handler class="fr.softeam.toscadesigner.handlers.tools.ListBoxTool">
                     <HParameter name="stereotype" value="ToscaDesigner#TConstraint"/>
@@ -1327,7 +1327,7 @@
                     <HParameter name="name" value="Constraint"/>
                 </Handler>
             </Tool>
-            <Tool id="Constraints" label="%tool.Constraints.label" tooltip="%tool.Constraints.tooltip" image="res/icon/gui/ConstraintsType48.IMAGE.ICON.png">
+            <Tool id="Constraints" label="%tool.Constraints.label" tooltip="%tool.Constraints.tooltip" image="res/icon/gui/ConstraintsType24.PALETTE.png">
                 <Scope-source metaclass="Infrastructure.ModelElement" stereotype=""/>
                 <Handler class="fr.softeam.toscadesigner.handlers.tools.ListBoxTool">
                     <HParameter name="stereotype" value="ToscaDesigner#ConstraintsType"/>
@@ -1343,7 +1343,7 @@
                     <HParameter name="name" value="Capability"/>
                 </Handler>
             </Tool>
-            <Tool id="Capabilities_Type" label="%tool.Capabilities_Type.label" tooltip="%tool.Capabilities_Type.tooltip" image="res/icon/gui/capabilitiesType48.ICON.png">
+            <Tool id="Capabilities_Type" label="%tool.Capabilities_Type.label" tooltip="%tool.Capabilities_Type.tooltip" image="res/icon/gui/capabilitiesType24.PALETTE.png">
                 <Scope-source metaclass="Infrastructure.ModelElement" stereotype=""/>
                 <Handler class="fr.softeam.toscadesigner.handlers.tools.ListBoxTool">
                     <HParameter name="stereotype" value="ToscaDesigner#CapabilitiesType"/>
@@ -1351,7 +1351,7 @@
                     <HParameter name="name" value="Capabilities Type"/>
                 </Handler>
             </Tool>
-            <Tool id="Interface" label="%tool.Interface.label" tooltip="%tool.Interface.tooltip" image="res/icon/gui/TInterface48.ICON.png">
+            <Tool id="Interface" label="%tool.Interface.label" tooltip="%tool.Interface.tooltip" image="res/icon/gui/TInterface24.PALETTE.png">
                 <Scope-source metaclass="Standard.Class" stereotype="ToscaDesigner#TNodeTemplate"/>
                 <Handler class="Box">
                     <HParameter name="stereotype" value="ToscaDesigner#TInterface"/>
@@ -1359,7 +1359,7 @@
                     <HParameter name="name" value="Interface"/>
                 </Handler>
             </Tool>
-            <Tool id="Trigger" label="%tool.Trigger.label" tooltip="%tool.Trigger.tooltip" image="res/icon/gui/Trigger24.ICON.png">
+            <Tool id="Trigger" label="%tool.Trigger.label" tooltip="%tool.Trigger.tooltip" image="res/icon/gui/Trigger24.PALETTE.png">
                 <Scope-source metaclass="Standard.Class" stereotype="ToscaDesigner#TPolicy"/>
                 <Handler class="Box">
                     <HParameter name="stereotype" value="ToscaDesigner#Trigger"/>
