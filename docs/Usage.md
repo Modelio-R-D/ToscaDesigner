@@ -22,6 +22,14 @@ Most steps end in the **TOSCA Properties** view, below the diagram: select an el
 there. In a field that takes a model element (a node type, a relationship type...), click the value, press
 **Ctrl+Space** to list the elements it accepts, and double-click one.
 
+The words used below:
+
+- **Node type**: a kind of component and its properties (`Compute`, `MyrtusSWComponent`).
+- **Node template**: one component of your application, of a node type (`app`).
+- **Relationship**: a link between two node templates, of a relationship type (`HostedOn`, `ConnectsTo`).
+- **Requirement**: what a node template needs from another (`host`); each relationship gives one.
+- **CSAR**: the archive the export writes: the topology and every type it uses.
+
 ### 1. Create a TOSCA model
 
 In the model browser, right-click the root package of your project and choose **TOSCA Designer > TOSCA Model**.
@@ -46,6 +54,10 @@ diagram holds the tools used in the next steps.
 The palette draws node templates narrow. Once they have properties (step 6), a long line such as
 `+ docker_image : string` is cut and ends in `...`: select the node template and drag a corner of its box to
 widen it. The demo video widens each node template right after creating it.
+
+Your diagram now has three node templates, with no node type yet, no property and no link:
+
+![The three node templates after step 3](images/first-topology-before.png)
 
 ### 4. Give each node template its node type
 
@@ -82,6 +94,19 @@ The node types define properties: `MyrtusSWComponent` a `docker_image`, `MyrtusE
    `MyrtusSWComponent.docker_image` (Ctrl+Space), and its **Value** to `myrtus/app:1.0`.
 5. Select `protocol`, and do the same: **Type** `MyrtusEdgeDevice.protocol` (two node types define a `protocol`:
    take this one), **Value** `MQTT`.
+
+Your diagram now looks like this. The two links point to `web_server`: the one from `app` is named `app_host`; the
+one from `edge_node` has no name, which is fine. Each node template that has a property shows it.
+
+![The topology after step 6](images/first-topology-after.png)
+
+In the model browser, under **Topology Template**, check that `edge_node` has `protocol : string = MQTT`, that
+`app` has `docker_image : string = myrtus/app:1.0`, and that each of them has its link to `web_server` (**1 link**):
+
+![The model browser after step 6](images/first-topology-after-browser.png)
+
+Select a node template: the **TOSCA Properties** view shows its **Node Type** (`MyrtusEdgeDevice`, `Compute`,
+`MyrtusSWComponent`). Select a link: its **Type** (`hostedOn`, `connectsTo`).
 
 ### 7. Model the requirement explicitly (optional)
 
@@ -181,6 +206,33 @@ topology_template:
 
 Each relationship became a requirement of its source node template, named after the node type's requirement
 for that relationship type (`host` for `MyrtusSWComponent`), or `dependency`, which every node type has.
+
+From the diagram to the TOSCA file:
+
+<table>
+<tr><th>In the diagram</th><th>In <code>_definitions/Topology_Template.tosca</code></th></tr>
+<tr><td>A node template box, <code>app</code>, with its <b>Node Type</b> <code>MyrtusSWComponent</code>, and the
+property inside the box, with its value</td>
+<td><pre>node_templates:
+  app:
+    type: eu.myrtus.MyrtusSWComponent
+    properties:
+      docker_image: "myrtus/app:1.0"</pre></td></tr>
+<tr><td>A link, <code>app</code> → <code>web_server</code>, <b>Type</b> <code>hostedOn</code>, <b>Name</b>
+<code>app_host</code>: a requirement of its source, <code>app</code>, and a relationship template</td>
+<td><pre>    requirements:
+      - host:
+          node: web_server
+          relationship: app_host
+relationship_templates:
+  app_host:
+    type: tosca.relationships.HostedOn</pre></td></tr>
+<tr><td>A link without a name, <code>edge_node</code> → <code>web_server</code>, <b>Type</b> <code>connectsTo</code>:
+the requirement refers to its type</td>
+<td><pre>      - dependency:
+          node: web_server
+          relationship: tosca.relationships.ConnectsTo</pre></td></tr>
+</table>
 
 ### 9. Check the topology (optional)
 
